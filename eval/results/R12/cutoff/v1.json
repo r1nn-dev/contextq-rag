@@ -1,0 +1,44 @@
+[
+ {
+  "delta": null,
+  "passed": 39,
+  "gold_kept": 25,
+  "avg_sources": 7.28
+ },
+ {
+  "delta": 0.05,
+  "passed": 39,
+  "gold_kept": 21,
+  "avg_sources": 4.05
+ },
+ {
+  "delta": 0.08,
+  "passed": 39,
+  "gold_kept": 22,
+  "avg_sources": 5.54
+ },
+ {
+  "delta": 0.1,
+  "passed": 39,
+  "gold_kept": 24,
+  "avg_sources": 6.36
+ },
+ {
+  "delta": 0.12,
+  "passed": 39,
+  "gold_kept": 24,
+  "avg_sources": 6.64
+ },
+ {
+  "delta": 0.15,
+  "passed": 39,
+  "gold_kept": 25,
+  "avg_sources": 7.13
+ },
+ {
+  "delta": 0.2,
+  "passed": 39,
+  "gold_kept": 25,
+  "avg_sources": 7.23
+ }
+]

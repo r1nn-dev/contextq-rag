@@ -74,3 +74,24 @@ def test_missing_token_count_is_counted_with_tiktoken() -> None:
 
     assert chunk_tokens(chunk("a", 0.9, 0, text)) == count_tokens(text) > 0
     assert chunk_tokens(chunk("a", 0.9, 42, text)) == 42
+
+
+def test_relative_cutoff_drops_chunks_far_below_top1() -> None:
+    chunks = [
+        chunk("a", 0.80, 10),
+        chunk("b", 0.66, 10),
+        chunk("c", 0.64, 10),
+        chunk("d", 0.31, 10),
+    ]
+
+    selected = select_context(chunks, 0.30, 3000, relative_cutoff=0.15).chunks
+
+    assert ids(selected) == ["a", "b"]  # 0.80 − 0.15 = 0.65 미만은 뺀다
+
+
+def test_relative_cutoff_never_lowers_the_tau_floor() -> None:
+    chunks = [chunk("a", 0.40, 10), chunk("b", 0.29, 10)]
+
+    selected = select_context(chunks, 0.30, 3000, relative_cutoff=0.5).chunks
+
+    assert ids(selected) == ["a"]  # max(τ, top-1 − δ)

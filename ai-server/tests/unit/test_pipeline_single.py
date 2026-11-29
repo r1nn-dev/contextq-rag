@@ -101,7 +101,11 @@ REQUEST = SingleRequest("req-1", "에이전트는 어떻게 만드나요?", INDE
 async def run(searcher: FakeSearcher, generator: FakeGenerator) -> list[dict[str, Any]]:
     ticks = iter(float(i) for i in range(1, 100))
     pipeline = SingleModePipeline(
-        searcher, generator, load_rag_config().retrieval, clock=lambda: next(ticks)
+        searcher,
+        generator,
+        # τ 필터만 보려고 상대 컷오프는 끈다 (컷오프는 test_retrieval_context)
+        load_rag_config().retrieval.model_copy(update={"relative_cutoff": None}),
+        clock=lambda: next(ticks),
     )
     progress = StreamProgress(started=0.0)
     events = [e async for e in pipeline.run(REQUEST, progress)]

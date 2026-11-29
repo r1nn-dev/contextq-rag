@@ -7,6 +7,9 @@ retrieval:
   top_k: 8
   # 컨텍스트 토큰 예산 3,000 고정 — 성능 우선으로 공식 축소 없이 상한 그대로 (eval/decision_rules.md §4)
   context_budget_tokens: 3000
+  # 상대 컷오프 δ — R-12-6 채택(2026-11-30, eval/results/R12/analysis.md §8): eval-v1 gold 유지 25/25에서
+  # 평균 출처 7.28→7.13. similarity < top-1 − δ 청크를 근거·출처에서 뺀다 (정책서 §5.3)
+  relative_cutoff: 0.15
   # NO_CONTEXT 임계값 τ (source_key별) — E1 확정 2026-11-18 (eval/results/E1/analysis.md),
   # 2026-11-30 서비스 인덱스(전략 C, run 6·10)로 재보정 (eval/results/R12/analysis.md,
   # eval/decision_rules.md §3·§5). 인덱스 검증 스모크도 이 값을 쓴다.
