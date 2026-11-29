@@ -1,6 +1,6 @@
 # 서비스 정책 및 상태 정의
 
-> 최종 수정일: 2026-11-18
+> 최종 수정일: 2026-11-30
 
 ---
 
@@ -428,15 +428,18 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 
 | 계층 | 대상 | 한도 | 초과 응답 | 저장소 |
 | --- | --- | --- | --- | --- |
-| nginx | `/api/v1/auth/**` IP당 | 10 req/분, burst 5 | 429 | nginx `limit_req` |
-| nginx | `/api/v1/chat/**` IP당 | 30 req/분, burst 10 | 429 | nginx `limit_req` |
-| nginx | 그 외 `/api/**` IP당 | 120 req/분, burst 30 | 429 | nginx `limit_req` |
+| nginx | 인증 구역: 로그인·회원가입 IP당 | 10 req/분, burst 5 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
+| nginx | 세션 구역: 토큰 갱신·로그아웃 IP당 | 30 req/분, burst 20 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
+| nginx | `/api/v1/chat/**` IP당 | 30 req/분, burst 10 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
+| nginx | 그 외 `/api/**` IP당 (내 정보 조회 포함) | 120 req/분, burst 30 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
 | backend | 게스트 세션 | 5회/24시간 | `GUEST_QUOTA_EXCEEDED` | PostgreSQL |
 | backend | 게스트 신규 세션 IP당 | 30개/시간 | `GUEST_SESSION_LIMIT` | PostgreSQL |
 | backend | 로그인 사용자 분당 | 10 질문 | `RATE_LIMITED` + `Retry-After` | 메모리 토큰 버킷 |
 | backend | 로그인 사용자 일일 | 100 질문(KST 00:00 초기화), 비교 모드는 2로 계산 | `DAILY_QUOTA_EXCEEDED` | 메시지 테이블 COUNT |
 | backend | 동시 스트림 | 사용자당 2, 게스트 세션당 1 | `CONCURRENT_STREAM_LIMIT` | 메모리 카운터 |
 | ai-server | 시스템 전체 동시 생성 | 20 (asyncio Semaphore). 대기열 없이 즉시 거절 | `AI_BUSY`(503) | 메모리 |
+- nginx 구역은 목적별로 나눈다(2026-11-30). 화면은 페이지를 열 때마다 토큰 갱신과 내 정보 조회를 한 번씩 부르므로, 이 둘이 로그인과 같은 구역에 있으면 연속 새로고침이나 공용 IP(전시장 등)에서 429로 로그인이 풀린다. 세션 구역은 같은 IP에서 새로고침 20회 연속을 견디는 값이다. 갱신 토큰은 회전·재사용 탐지(§1.2)로 보호되므로 대입 공격 위험이 늘지 않는다. 로그인·회원가입은 무차별 대입 방지를 위해 낮은 한도를 유지한다.
+- nginx 429는 공통 오류 형식 JSON(`RATE_LIMITED`)과 `Retry-After`(60 ÷ 분당 한도, 올림)로 응답한다(API 명세 §0.7). 화면은 429를 세션 상실로 처리하지 않는다.
 - 동시 생성 20은 초기값이며 E6 결과로 확정한다. 대기열을 두지 않는 이유는 2GiB 메모리에서 대기 연결이 쌓이면 OOM이 먼저 오기 때문이다.
 - 관리자도 동일 한도를 적용한다. 평가 스크립트는 backend를 거치지 않고 ai-server 내부 API를 직접 호출하므로 사용자 한도의 영향을 받지 않는다.
 - 일일 한도 검사는 같은 트랜잭션에서 사용자 행을 `SELECT … FOR UPDATE`로 잠근 뒤 오늘(KST 00:00 이후) USER 메시지의 `quota_cost` 합계를 세고 질문을 저장한다. 같은 사용자의 동시 요청이 함께 한도를 넘지 않게 하기 위함이다.
