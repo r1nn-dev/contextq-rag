@@ -1,6 +1,6 @@
 # 컴포넌트 인터페이스 명세
 
-> **최종 수정**: 2026-11-18
+> **최종 수정**: 2026-11-30
 
 ---
 
@@ -95,6 +95,7 @@ class SourceKey(str, Enum):
 | `AnswerGenerator` | 컨텍스트 기반 단일 모드 답변 스트리밍 생성 | r1nn-dev | - | 설계 |
 | `CompareGenerator` | 두 버전 컨텍스트로 비교 결과 구조화 생성 (비교 모드) | r1nn-dev | - | 구현 |
 | `QueryRewriter` | 멀티턴 후속 질문을 단독 검색 질의로 재작성 | r1nn-dev | - | 구현 |
+| `QueryExpander` | 한글 검색 질의에 영어 검색 질의를 추가 (정책서 §5.2, ADR-009 개정) | r1nn-dev | - | 설계 |
 | `DocumentChunker` | 문서를 청크로 분할 | r1nn-dev | - | 설계 |
 | `EmbeddingClient` | 텍스트를 임베딩 벡터로 변환 | r1nn-dev | - | 설계 |
 
@@ -386,6 +387,35 @@ class QueryRewriter(Protocol):
 **구현 노트**
 - 프롬프트는 `configs/prompts/{rewrite.prompt_version}.j2` 템플릿 하나를 user 메시지로 보낸다. 문구 변경은 새 버전 파일로 한다.
 - 호출 파라미터는 `configs/models.yaml` `rewrite`(temperature 0, 비스트리밍, 재시도 없음, 3초).
+- 재작성 질의는 검색에 쓰고, `OK`면 단일 모드 생성 프롬프트에도 "해석된 질문"으로 넣는다(ADR-009 개정 2026-11-30).
+
+---
+
+### QueryExpander
+
+| 항목 | 값 |
+| --- | --- |
+| **목적** | 한글 검색 질의에 영어 검색 질의를 하나 추가해, 영어 문서와의 유사도 차이를 줄인다 (정책서 §5.2, ADR-009 개정 2026-11-30) |
+| **초안** | r1nn-dev |
+| **상태** | 설계 |
+| **소비자** | 단일·비교 모드 파이프라인 — 재작성 다음, 임베딩 전 |
+
+**메서드**
+
+| 메서드명 | 설명 | 동기/비동기 |
+| --- | --- | --- |
+| `expand` | 질의에 한글이 있으면 `[원 질의, 영어 질의]`, 없거나 실패하면 `[원 질의]` | async |
+
+**입력·반환**
+
+| 이름 | 타입 | 설명 |
+| --- | --- | --- |
+| `query` | `str` | 검색 질의(첫 질문 원문 또는 재작성 질의) |
+| `request_id` | `str` (키워드) | 로그 상관 ID |
+| 반환 `ExpansionResult` | `queries: tuple[str, ...]`(1~2개, 첫 항목은 원 질의), `status`(`OK`·`FALLBACK`·`SKIPPED`), `elapsed_ms: int \| None` | 영어 질의는 검색에만 쓴다 |
+
+- 예외 없음. 3초 초과·빈 출력·200자 초과·호출 오류는 `FALLBACK`(원 질의만).
+- 검색은 질의마다 `Retriever.retrieve`를 부르고 `chunk_id`별 최대 유사도로 병합해 Top-K를 만든다. `Retriever` 계약은 바뀌지 않는다.
 
 ---
 
@@ -625,6 +655,7 @@ class ChunkingError(Exception):
 | v0.6 | `AnswerGenerator.generate_stream`: 키워드 입력 `display_name`·`prompt_version` 추가, 반환을 `GenerationStream`(토큰 + 종료 후 `model`·`finish_reason`·`usage`)으로 구체화, `PromptNotFoundError` 추가 |
 | v0.7 | 비교 모드 생성을 `AnswerGenerator.generate`(미구현)에서 `CompareGenerator.generate_compare`로 분리 — 두 측 청크·표시명 입력, `CompareGeneration` 반환, `CompareParseError` 추가 (R-8-1) |
 | v0.8 | §2.1 쓰는 곳이 없는 `AnswerResult` 삭제 — 단일 모드 결과는 `GenerationStream`, 비교 모드는 `CompareGeneration` (R-8-5) |
+| v0.9 | `QueryExpander` 추가(검색용 영어 질의 병행), `QueryRewriter` 구현 노트에 해석된 질문 전달 (R-12-3, ADR-009 개정) |
 
 ---
 *end.*
