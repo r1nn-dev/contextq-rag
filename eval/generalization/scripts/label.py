@@ -1,6 +1,7 @@
+# ruff: noqa: E501 — 프롬프트·실행 명령 문자열은 실제로 쓴 그대로 둔다(줄을 바꾸면 기록과 달라진다)
 """검증 질문 정답 표시와 질문셋 작성 — Claude가 버전별 섹션 목록 전체를 보고 정답 섹션을 고른다.
 
-    uv run --no-project --with anthropic --with pyyaml --env-file .env \
+    uv run --no-project --with anthropic --with pyyaml --env-file <루트 환경 파일> \
         python eval/generalization/scripts/label.py           # 표시 → 선정 → YAML 작성
 
 - 후보마다 두 버전(v0.3·v1.x)을 각각 묻는다. 검색기 결과를 후보로 주지 않아 검색기 쪽으로 치우치지 않는다.
@@ -140,7 +141,9 @@ def label_all() -> None:
                 usage["output"] += u.output_tokens
     # Opus 5.5 단가($/1M): 입력 4, 캐시 쓰기 5, 캐시 읽기 0.20, 출력 20
     cost = (
-        usage["input"] * 4 + usage["cache_write"] * 5 + usage["cache_read"] * 0.2
+        usage["input"] * 4
+        + usage["cache_write"] * 5
+        + usage["cache_read"] * 0.2
         + usage["output"] * 20
     ) / 1_000_000
     print(f"usage {usage} ≈ ${cost:.2f}")

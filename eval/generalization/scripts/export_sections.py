@@ -1,6 +1,7 @@
+# ruff: noqa: E501 — 프롬프트·실행 명령 문자열은 실제로 쓴 그대로 둔다(줄을 바꾸면 기록과 달라진다)
 """정답 후보 섹션 목록 내보내기 — ACTIVE run 컬렉션의 청크 메타데이터에서 섹션을 모은다.
 
-    cd ai-server && uv run --env-file ../.env python ../eval/generalization/scripts/export_sections.py
+    cd ai-server && uv run --env-file <루트 환경 파일> python ../eval/generalization/scripts/export_sections.py
 
 - 섹션 = (file_path, heading_path 앞 2단계). 질문셋 규칙(eval/README.md)과 같은 깊이다.
 - `integrations/**`·`langgraph` 문서는 정답으로 쓰지 않으므로 뺀다(정책서 §3.2).

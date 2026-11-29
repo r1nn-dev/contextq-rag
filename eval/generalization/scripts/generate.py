@@ -1,6 +1,7 @@
+# ruff: noqa: E501 — 프롬프트·실행 명령 문자열은 실제로 쓴 그대로 둔다(줄을 바꾸면 기록과 달라진다)
 """검증 질문 후보 생성 — OpenAI 모델이 주제 목록만 보고 학생 말투의 짧은 한국어 질문을 만든다.
 
-    cd ai-server && uv run --env-file ../.env python ../eval/generalization/scripts/generate.py
+    cd ai-server && uv run --env-file <루트 환경 파일> python ../eval/generalization/scripts/generate.py
 
 - 문서 원문·섹션 제목은 주지 않는다. 문서 표현이 질문에 섞이면 검색이 쉬워져 일반화 판정이 무의미해진다.
 - 주제마다 후보 3개. 생성 결과 전체를 eval/generalization/log/candidates.jsonl에 남긴다(커밋).
