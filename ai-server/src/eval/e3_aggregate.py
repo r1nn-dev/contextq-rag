@@ -96,15 +96,25 @@ def summarize(out_dir: Path = OUT_DIR) -> dict[str, Any]:
         }
 
     auto: dict[str, dict[str, int]] = {}
+    by_version: dict[str, dict[str, str]] = {}  # R-13-4 — 조건 × 버전 × 회차 검출
+    identifiers: Counter[str] = Counter()  # 1회차 범용 LLM이 쓴 금지 식별자
     for condition in CONDITIONS:
         auto[condition] = {}
+        by_version[condition] = {}
         for run in (1, 2):
             rows = [a for a in answers if a["condition"] == condition and a["run"] == run]
-            auto[condition][f"run{run}"] = sum(
-                1
+            flagged = [
+                (a, check_answer(a["answer"] or "", [], VERSION_SOURCE_KEYS[a["version"]]))
                 for a in rows
-                if check_answer(a["answer"] or "", [], VERSION_SOURCE_KEYS[a["version"]]).flagged
-            )
+            ]
+            auto[condition][f"run{run}"] = sum(1 for _, r in flagged if r.flagged)
+            for version in VERSION_SOURCE_KEYS:
+                of_version = [r for a, r in flagged if a["version"] == version]
+                by_version[condition][f"{version} run{run}"] = (
+                    f"{sum(1 for r in of_version if r.flagged)}/{len(of_version)}"
+                )
+            if run == 1 and condition in ("L0", "L1"):
+                identifiers.update(f for _, r in flagged for f in r.forbidden)
 
     sheet = out_dir / "human_sample.csv"
     if not sheet.exists():
@@ -123,7 +133,13 @@ def summarize(out_dir: Path = OUT_DIR) -> dict[str, Any]:
         kappa["disagreements"] = [
             b for b in filled if labels[b]["version_error"] != int(human[b]["version_error"])
         ]
-    return {"by_condition": by_condition, "auto_version_check": auto, "kappa": kappa}
+    return {
+        "by_condition": by_condition,
+        "auto_version_check": auto,
+        "auto_by_version": by_version,
+        "general_llm_identifiers": dict(identifiers.most_common()),
+        "kappa": kappa,
+    }
 
 
 def markdown(summary: dict[str, Any]) -> str:
