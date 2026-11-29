@@ -1,0 +1,22 @@
+question_id: GEN-020
+question_set: Q-gen
+title: 임베딩 만들고 벡터 저장소에 넣기
+type: GENERALIZATION
+target_version: v1.x
+query: 벡터 저장소는 어떻게 써?
+gold:
+  sections:
+  - file_path: src/oss/langchain/knowledge-base.mdx
+    heading_path: Build a semantic search engine with LangChain > Select a vector
+      store
+  - file_path: src/oss/langchain/knowledge-base.mdx
+    heading_path: Build a semantic search engine with LangChain > Index documents
+  - file_path: src/oss/langchain/knowledge-base.mdx
+    heading_path: Build a semantic search engine with LangChain > Query the vector
+      store
+  note: The semantic search tutorial covers selecting, indexing into, and querying
+    a vector store.
+metadata:
+  created_by: gpt-4o-mini-2024-07-18 (generate.py, C08-1)
+  labeled_by: claude-opus-5-5 (label.py, effort medium)
+  created_at: '2026-11-30T00:00:00Z'

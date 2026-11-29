@@ -1,0 +1,17 @@
+question_id: GEN-018
+question_set: Q-gen
+title: PDF·웹페이지 같은 문서 불러오기
+type: GENERALIZATION
+target_version: v1.x
+query: 문서에서 텍스트 추출하려면?
+gold:
+  sections:
+  - file_path: src/oss/langchain/knowledge-base.mdx
+    heading_path: Build a semantic search engine with LangChain > Load and split a
+      PDF
+  note: The PDF loading section shows how to load a document and extract its text
+    content into Document objects.
+metadata:
+  created_by: gpt-4o-mini-2024-07-18 (generate.py, C06-2)
+  labeled_by: claude-opus-5-5 (label.py, effort medium)
+  created_at: '2026-11-30T00:00:00Z'

@@ -1,0 +1,20 @@
+question_id: GEN-004
+question_set: Q-gen
+title: 답변을 글자 단위로 흘려보내기(스트리밍)
+type: GENERALIZATION
+target_version: v0.3
+query: 스트리밍 기능 어떻게 쓰냐?
+gold:
+  sections:
+  - file_path: docs/docs/how_to/streaming.ipynb
+    heading_path: How to stream runnables
+  - file_path: docs/docs/concepts/streaming.mdx
+    heading_path: Streaming > Streaming APIs
+  - file_path: docs/docs/how_to/streaming.ipynb
+    heading_path: How to stream runnables > Using Stream
+  note: The question asks generally how to use streaming, covered by the streaming
+    how-to guide and the conceptual streaming APIs section.
+metadata:
+  created_by: gpt-4o-mini-2024-07-18 (generate.py, C03-0)
+  labeled_by: claude-opus-5-5 (label.py, effort medium)
+  created_at: '2026-11-30T00:00:00Z'

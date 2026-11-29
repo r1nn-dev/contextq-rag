@@ -1,0 +1,16 @@
+question_id: GEN-016
+question_set: Q-gen
+title: 답변을 글자 단위로 흘려보내기(스트리밍)
+type: GENERALIZATION
+target_version: v1.x
+query: 글자 단위로 보낼 땐 뭐가 필요해?
+gold:
+  sections:
+  - file_path: src/oss/langchain/streaming.mdx
+    heading_path: Streaming > LLM tokens
+  note: Sending output piece by piece (token streaming) is covered by the LLM tokens
+    streaming section.
+metadata:
+  created_by: gpt-4o-mini-2024-07-18 (generate.py, C03-1)
+  labeled_by: claude-opus-5-5 (label.py, effort medium)
+  created_at: '2026-11-30T00:00:00Z'
