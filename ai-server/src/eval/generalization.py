@@ -1,11 +1,14 @@
 """질문 일반화 측정 — 검증 질문셋(Q-gen)과 eval-v1을 같은 검색기로 함께 잰다.
 
-    uv run python -m src.eval.generalization --label baseline [--tau langchain_v1x=0.34]
+    uv run python -m src.eval.generalization --label baseline [--tau langchain_v1x=0.34] [--expand]
 
 - 규칙: `eval/generalization/decision_rules.md`. Q-gen은 판정, eval-v1은 회귀 확인에 쓴다.
 - 검색기는 서비스와 같은 `ChromaRetriever`(ACTIVE run, 질문 대상 버전 컬렉션만, 운영 K).
   R-12 개선 항목은 `measure()`에 자기 검색기를 넘겨 같은 지표로 Before/After를 잰다.
 - NO_CONTEXT 판정은 서비스와 같다: 최대 유사도 < τ (경계값은 통과).
+- `--expand`: 검색용 영어 질의 병행(R-12-4, `pipeline/expansion.py`)으로 감싼 검색기로 잰다.
+- `tau_rule`: 같은 결과의 eval-v1 점수로 `eval/decision_rules.md` §3 τ를 다시 계산한 값(참고).
+  검색 방식이 바뀌면 유사도 분포가 바뀌므로 τ를 이 값으로 다시 정한다(정책서 §5.2).
 - 출력: `eval/results/R12/{label}/results.jsonl`(질문 × 소스 한 행) · `summary.json` · `summary.md`.
 - DB(ACTIVE 포인터)·Chroma 인덱스·OpenAI 키(질의 임베딩)가 필요하다. 생성 LLM은 부르지 않는다.
 """
@@ -24,7 +27,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from src.config.ingest_config import load_embedding_config
-from src.config.rag_config import load_rag_config
+from src.config.rag_config import load_query_expansion_model_config, load_rag_config
 from src.config.settings import Settings
 from src.domain.retrieval import RetrievedChunk, Retriever
 from src.eval.metrics import gold_flags, hit_at_k
@@ -36,7 +39,9 @@ from src.eval.questions import (
     tau_calibration_oos,
 )
 from src.eval.run import active_indexes
+from src.eval.tau import decide_tau
 from src.ingest.store import ChromaVectorStore
+from src.pipeline.expansion import ExpandingSearcher, FileCachedExpander, OpenAIQueryExpander
 from src.retrieval.embedding import OpenAIQueryEmbedder
 from src.retrieval.pointers import StaticPointers
 from src.retrieval.search import ChromaRetriever
@@ -151,6 +156,18 @@ def summarize(
     ret = [r for r in rows if r["set"] == "Q-ret"]
     oos = [r for r in rows if r["set"] == "Q-oos"]
     by_source = sorted(taus)
+    rule = {}
+    for s in by_source:
+        ret_scores = [r["max_score"] or 0.0 for r in ret if r["source_key"] == s]
+        oos_scores = [r["max_score"] or 0.0 for r in oos if r["source_key"] == s]
+        if not ret_scores or not oos_scores:  # eval-v1 없이 잰 경우(테스트)
+            rule[s] = "-"
+            continue
+        decision = decide_tau(ret_scores, oos_scores)
+        rule[s] = (
+            f"{decision.tau} (FPR {decision.blocked_ret}/{decision.n_ret}, "
+            f"Recall {decision.blocked_oos}/{decision.n_oos})"
+        )
     return {
         "tau": dict(taus),
         "top_k": k,
@@ -172,6 +189,7 @@ def summarize(
         "v1_recall_nc": {
             s: _count([r for r in oos if r["source_key"] == s], "blocked") for s in by_source
         },
+        "tau_rule": rule,
     }
 
 
@@ -227,17 +245,36 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--label", required=True, help="결과 폴더 이름 (예: baseline)")
     parser.add_argument("--tau", nargs="*", default=[], help="source_key=값 (설정 덮어쓰기)")
     parser.add_argument("--out-dir", type=Path, default=RESULTS_DIR)
+    parser.add_argument("--expand", action="store_true", help="검색용 영어 질의 병행으로 잰다")
+    parser.add_argument("--merge", choices=["max", "en_only"], default="max")
+    parser.add_argument(
+        "--expansion-cache",
+        type=Path,
+        default=RESULTS_DIR / "expansion_cache.json",
+        help="영어 질의 고정 파일 — 있으면 그대로 쓰고, 없는 질의만 새로 만든다",
+    )
     args = parser.parse_args(argv)
 
     settings = Settings()
     config = load_rag_config()
-    retriever, runs = service_retriever(settings)
+    base, runs = service_retriever(settings)
+    retriever: Retriever = base
+    if args.expand:
+        expander = OpenAIQueryExpander(
+            settings.openai_api_key, load_query_expansion_model_config(), config.query_expansion
+        )
+        retriever = ExpandingSearcher(
+            base, FileCachedExpander(expander, args.expansion_cache), mode=args.merge
+        )
     overrides = {**settings.tau_overrides(), **_parse_taus(args.tau)}
     taus = {key: config.retrieval.tau(key, overrides) for key in runs}
     rows, summary = measure(
         retriever, load_gen_questions(), load_question_sets(), taus, config.retrieval.top_k
     )
     summary["active_runs"] = runs
+    summary["query_expansion"] = (
+        f"{args.merge} (cache {args.expansion_cache.name})" if args.expand else False
+    )
     target = write(args.out_dir, args.label, rows, summary)
     print(summary_markdown(args.label, summary))
     print(f"-> {target}")
