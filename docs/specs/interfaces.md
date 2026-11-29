@@ -223,6 +223,7 @@ class AnswerGenerator(Protocol):
         *,
         display_name: str,       # 선택 버전 표시명. 예: "LangChain v1.x" (답변 첫 줄 명시, 정책서 §5.5 ③)
         prompt_version: str,     # configs/prompts/ 파일명(확장자 제외). 예: "single_v1"
+        interpreted_question: str | None = None,  # 이어서 질문의 재작성 결과 — user 메시지에 한 줄 덧붙임 (정책서 §5.2, R-12-5)
     ) -> GenerationStream:
         """
         SINGLE 모드 전용 스트리밍 답변 생성.
@@ -656,6 +657,7 @@ class ChunkingError(Exception):
 | v0.7 | 비교 모드 생성을 `AnswerGenerator.generate`(미구현)에서 `CompareGenerator.generate_compare`로 분리 — 두 측 청크·표시명 입력, `CompareGeneration` 반환, `CompareParseError` 추가 (R-8-1) |
 | v0.8 | §2.1 쓰는 곳이 없는 `AnswerResult` 삭제 — 단일 모드 결과는 `GenerationStream`, 비교 모드는 `CompareGeneration` (R-8-5) |
 | v0.9 | `QueryExpander` 추가(검색용 영어 질의 병행), `QueryRewriter` 구현 노트에 해석된 질문 전달 (R-12-3, ADR-009 개정) |
+| v0.10 | `AnswerGenerator.generate_stream`에 선택 키워드 `interpreted_question` 추가 — 설정(`generation.interpreted_question`)이 켜지고 재작성이 성공했을 때만 넘긴다 (R-12-5) |
 
 ---
 *end.*
