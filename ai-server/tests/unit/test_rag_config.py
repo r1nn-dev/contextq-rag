@@ -15,7 +15,7 @@ def test_repository_config_uses_confirmed_values() -> None:
 
     assert retrieval.top_k == 8  # E2 확정
     assert retrieval.context_budget_tokens == 3000
-    assert retrieval.thresholds == {"langchain_v03": 0.29, "langchain_v1x": 0.34}  # E1 확정
+    assert retrieval.thresholds == {"langchain_v03": 0.29, "langchain_v1x": 0.3687}  # R-12-2 재보정
 
 
 def test_repository_stream_and_generation_values_follow_policy() -> None:
@@ -47,7 +47,7 @@ def test_default_compare_prompt_exists() -> None:
 def test_tau_prefers_env_override() -> None:
     retrieval = load_rag_config().retrieval
 
-    assert retrieval.tau("langchain_v1x") == 0.34
+    assert retrieval.tau("langchain_v1x") == 0.3687
     assert retrieval.tau("langchain_v1x", {"langchain_v1x": 0.42}) == 0.42
     assert retrieval.tau("langchain_v03", {"langchain_v1x": 0.42}) == 0.29
 
