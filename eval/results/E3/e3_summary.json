@@ -1,0 +1,58 @@
+{
+ "by_condition": {
+  "L0": {
+   "n": 40,
+   "version_error": 13,
+   "ver": 0.325,
+   "evidence_ge1": "0/0",
+   "usefulness_ge1": "26/40",
+   "usefulness_2": "0/40"
+  },
+  "L1": {
+   "n": 40,
+   "version_error": 17,
+   "ver": 0.425,
+   "evidence_ge1": "0/0",
+   "usefulness_ge1": "21/40",
+   "usefulness_2": "1/40"
+  },
+  "R1": {
+   "n": 40,
+   "version_error": 1,
+   "ver": 0.025,
+   "evidence_ge1": "35/39",
+   "usefulness_ge1": "33/40",
+   "usefulness_2": "10/40"
+  },
+  "R2": {
+   "n": 40,
+   "version_error": 2,
+   "ver": 0.05,
+   "evidence_ge1": "31/36",
+   "usefulness_ge1": "31/40",
+   "usefulness_2": "6/40"
+  }
+ },
+ "auto_version_check": {
+  "L0": {
+   "run1": 10,
+   "run2": 11
+  },
+  "L1": {
+   "run1": 11,
+   "run2": 11
+  },
+  "R1": {
+   "run1": 0,
+   "run2": 0
+  },
+  "R2": {
+   "run1": 0,
+   "run2": 0
+  }
+ },
+ "kappa": {
+  "sample": 20,
+  "filled": 0
+ }
+}
