@@ -81,7 +81,7 @@ event: meta  (통과한 측 컨텍스트 청크만, rank A1… / B1…)
   │
   ▼
 [Structured Outputs 비스트리밍 호출]  configs/prompts/compare_v1.j2, models.yaml compare
-  (파싱 실패 1회 재시도 → COMPARE_PARSE_ERROR)
+  (파싱 실패 1회 재시도 — 남은 예산(27초) 안에서만, 5초 미만이면 생략 → COMPARE_PARSE_ERROR)
   │
   ▼
 [인용 후처리]  없는·반대 측 번호 제거 → invalidCitations, 양쪽 인용 없는 변경점 폐기
