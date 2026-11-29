@@ -29,6 +29,10 @@ query_expansion:
   timeout_seconds: 3                # 넘으면 원래 질의만으로 검색
   max_retries: 0                    # 폴백이 있으므로 재시도하지 않는다
 
+mock:
+  tokens: 200                       # 정책서 §5.7 — LLM_MOCK=true일 때 고정 토큰 수 (E6)
+  interval_ms: 20                   # 토큰 간격. 실측 약 8.8ms/토큰보다 느린 보수적 값 (protocol EP-4)
+
 compare:
   model: "gpt-4o-mini"              # 비교 모드 생성 모델 — LLM_MODEL 환경 변수가 우선 (정책서 §5.6)
   temperature: 0                    # 정책서 §5.6

@@ -66,3 +66,13 @@ def test_database_url_uses_psycopg_driver() -> None:
     )
     # 비밀번호의 '@'가 URL 구분자로 해석되지 않도록 인코딩된다
     assert settings.database_url == "postgresql+psycopg://u:p%40ss@db:5433/contextq_db"
+
+
+def test_mock_llm_is_blocked_in_staging() -> None:
+    with pytest.raises(ValidationError, match="LLM_MOCK"):
+        _settings(app_profile="staging", llm_mock=True)
+
+
+@pytest.mark.parametrize("profile", ["local", "loadtest"])
+def test_mock_llm_is_allowed_in_local_and_loadtest(profile: str) -> None:
+    assert _settings(app_profile=profile, llm_mock=True).llm_mock is True

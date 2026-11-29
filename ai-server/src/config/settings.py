@@ -65,7 +65,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _forbid_unsafe_features_in_prod(self) -> Self:
-        """INV-17: prod에서 수집·임베딩 또는 mock LLM 설정이 감지되면 기동을 실패시킨다."""
+        """INV-17: prod에서 수집·임베딩 또는 mock LLM 설정이 감지되면 기동을 실패시킨다.
+
+        mock LLM은 정책서 §9.1 매트릭스대로 staging에서도 막는다(local·loadtest만 허용).
+        """
+        if self.llm_mock and self.app_profile == "staging":
+            raise ValueError("LLM_MOCK은 local·loadtest 프로필에서만 켤 수 있습니다 (정책서 §9.1)")
         if self.app_profile != "prod":
             return self
         enabled = [
