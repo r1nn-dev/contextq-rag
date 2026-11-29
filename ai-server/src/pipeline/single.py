@@ -254,6 +254,7 @@ class SingleModePipeline:
                 "completion_tokens": (stream.usage or {}).get("completion"),
                 "ttft_ms": progress.latency.ttft_ms,
                 "abstained": gate.abstained,
+                "sentinel_truncated": gate.truncated,
             },
         )
         if gate.abstained:

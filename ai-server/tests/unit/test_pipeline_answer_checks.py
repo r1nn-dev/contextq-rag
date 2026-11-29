@@ -50,11 +50,46 @@ def test_short_answer_held_to_end_is_flushed() -> None:
     assert gate.state is GateState.PASS
 
 
-def test_sentinel_later_in_answer_is_not_abstain() -> None:
-    out, gate = run(["답변입니다 [1]. ", "[[NO_ANSWER]]"])
+@pytest.mark.parametrize(
+    "tokens",
+    [
+        ["선택한 문서에는 해당 내용이 없습니다. ", "[[NO_ANSWER]]"],
+        ["선택한 문서에는 해당 내용이 없습니다. [[NO_", "ANSWER]]", " 추가 설명"],  # 조각남
+        ["선택한 문서에는 해당 내용이 없습니다. [", "[", "NO_ANSWER]", "]\n"],
+    ],
+)
+def test_sentinel_after_answer_text_is_dropped_but_not_abstain(tokens: list[str]) -> None:
+    out, gate = run(tokens)
 
-    assert out == "답변입니다 [1]. [[NO_ANSWER]]"
-    assert not gate.abstained
+    assert out == "선택한 문서에는 해당 내용이 없습니다. "  # sentinel과 그 뒤는 버림 (#193)
+    assert not gate.abstained  # 정책서 §5.4 — 앞부분 sentinel만 LLM_ABSTAIN
+    assert gate.truncated
+
+
+def test_text_resembling_sentinel_start_is_released_when_it_diverges() -> None:
+    gate = SentinelGate()
+
+    assert gate.feed("배열 a") == "배열 a"
+    assert gate.feed("[[") == ""  # '[['는 sentinel 앞부분일 수 있어 보류
+    assert gate.feed("0]] 접근") == "[[0]] 접근"  # '0'에서 갈라지면 보류분과 함께 방출
+    assert gate.flush() == ""
+    assert not gate.truncated
+
+
+def test_unfinished_sentinel_prefix_at_end_is_flushed() -> None:
+    out, gate = run(["답변 끝 [[NO_ANS"])
+
+    assert out == "답변 끝 [[NO_ANS"
+    assert gate.state is GateState.PASS
+
+
+def test_sentinel_after_version_header_and_body_is_dropped() -> None:
+    gate = SentinelGate(header=HEADER)
+    out = "".join(gate.feed(t) for t in [HEADER, "\n\n문서에 없습니다.", " [[NO_ANSWER]]"])
+    out += gate.flush()
+
+    assert out == HEADER + "\n\n문서에 없습니다. "
+    assert gate.truncated
 
 
 def test_buffer_is_capped_at_16_characters() -> None:
@@ -108,8 +143,9 @@ def test_text_that_is_not_header_is_released_immediately() -> None:
 def test_header_with_other_version_is_not_held() -> None:
     out, gate = run_with_header(["LangChain v0.3 기준 [[NO_ANSWER]]"])
 
-    assert out == "LangChain v0.3 기준 [[NO_ANSWER]]"  # 요청 버전과 다른 머리말은 판정 대상 아님
+    assert out == "LangChain v0.3 기준 "  # 요청 버전과 다른 머리말은 판정 대상 아님
     assert not gate.abstained
+    assert gate.truncated  # 그래도 sentinel은 내보내지 않는다 (#193)
 
 
 def test_buffer_limit_grows_by_header_length() -> None:
