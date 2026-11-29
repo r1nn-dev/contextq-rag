@@ -189,7 +189,7 @@ openssl rand -hex 32
 | `SNAPSHOT_HOST_DIR` | ai-server에 읽기 전용으로 연결하는 스냅샷 디렉터리(호스트 경로, `infra/` 기준). 로컬 오버레이는 `ai-server/data/snapshots` | `./snapshots` | 선택 |
 
 > Compose 기본 파일은 배포 구성이라 ai-server `APP_PROFILE` 기본값이 `prod`, backend `SPRING_PROFILES_ACTIVE` 기본값이 `prod`다. 로컬 오버레이가 각각 `local`로 바꾼다.
-> 인증(`10r/m`, burst 5)과 그 외 `/api/**`(`120r/m`, burst 30) 한도는 nginx 이미지 기본값이며 Compose에서 넘기지 않는다.
+> 인증(`NGINX_RATE_AUTH=10r/m`, burst 5), 세션(`NGINX_RATE_SESSION=30r/m`, `NGINX_BURST_SESSION=20` — 갱신·로그아웃), 그 외 `/api/**`(`120r/m`, burst 30) 한도는 nginx 이미지 기본값이며 Compose에서 넘기지 않는다. 429 응답의 `Retry-After`는 기본 한도 기준 고정값이라 채팅 한도를 바꿔도 그대로다(`docs/specs/api-spec.md` > §0.7).
 > 컨테이너 안 DB 접속(`postgres:5432`), backend 커넥션 풀(8), JVM 힙(`-Xmx320m`), Tomcat 스레드(40)는 `infra/docker-compose.yml`에 고정한다(기획서 부록 A).
 
 ---
