@@ -179,11 +179,11 @@ record CursorResponse<T>(
 | --- | --- | --- | --- | --- | --- |
 | 인증 | `POST /api/v1/auth/login`, `POST /api/v1/auth/signup` | 10 req/분 | 5 | 6 | 동일 |
 | 세션 | `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout` | 30 req/분 | 20 | 2 | 동일 |
-| 채팅 | `/api/v1/chat/**` | 30 req/분 | 10 | 2 | 60 / burst 20 (`Retry-After` 1) |
+| 채팅 | `/api/v1/chat/**` | 30 req/분 | 10 | 2 | 60 / burst 20 |
 | 일반 | 그 외 `/api/**` (`GET /api/v1/auth/me` 포함) | 120 req/분 | 30 | 1 | 동일 |
 
 - 화면은 페이지를 열 때마다 토큰 갱신(세션 구역)과 내 정보 조회(일반 구역)를 한 번씩 부른다. 두 요청이 로그인과 같은 구역에 있으면 새로고침 몇 번에 429가 나 로그인이 풀리므로 구역을 나눈다. 세션 구역은 같은 IP에서 새로고침을 20회 연달아 해도 막히지 않는 값이다. 갱신 토큰은 256비트 난수이고 회전·재사용 탐지(§1.3)가 있어 한도를 높여도 대입 공격 위험이 늘지 않는다. 로그인·회원가입은 무차별 대입 방지를 위해 낮은 한도를 유지한다.
-- nginx 429 응답은 공통 오류 형식(§0.3 ④)의 JSON이다. 코드는 `RATE_LIMITED`, `details`는 빈 배열이다. `Retry-After`는 그 구역에서 요청 1건이 다시 허용되기까지의 초(60 ÷ 분당 한도, 올림)다.
+- nginx 429 응답은 공통 오류 형식(§0.3 ④)의 JSON이다. 코드는 `RATE_LIMITED`, `details`는 빈 배열이다. `Retry-After`는 그 구역에서 요청 1건이 다시 허용되기까지의 초(기본 한도 기준 60 ÷ 분당 한도, 올림)이고, 전시회처럼 한도를 바꿔 기동해도 고정값을 쓴다.
 
 ```json
 { "success": false, "error": { "code": "RATE_LIMITED", "message": "요청이 너무 잦습니다. 잠시 후 다시 시도해주세요.", "details": [] } }
