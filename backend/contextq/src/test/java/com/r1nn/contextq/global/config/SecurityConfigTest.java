@@ -91,6 +91,39 @@ class SecurityConfigTest {
   }
 
   @Test
+  void expiredTokenOnMeIsAuthTokenExpired() throws Exception {
+    MutableClock past = new MutableClock(Instant.now().minus(Duration.ofHours(2)));
+    String expired = new JwtProvider(jwtProperties, past).issue(1L, UserRole.ROLE_USER);
+
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.get("/api/v1/auth/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + expired))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error.code").value("AUTH_TOKEN_EXPIRED"));
+  }
+
+  @Test
+  void forgedTokenOnMeIsAuthTokenInvalid() throws Exception {
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.get("/api/v1/auth/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error.code").value("AUTH_TOKEN_INVALID"));
+  }
+
+  @Test
+  void staleTokenDoesNotBlockRefresh() throws Exception {
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.post("/api/v1/auth/refresh")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error.code").value("AUTH_REFRESH_MISSING"));
+  }
+
+  @Test
   void staleTokenDoesNotBlockAuthEndpoints() throws Exception {
     mockMvc
         .perform(
