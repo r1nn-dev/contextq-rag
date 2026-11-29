@@ -28,7 +28,7 @@ from src.domain.chat_stream import (
 )
 from src.domain.retrieval import RetrievedChunk
 from src.ingest.embedder import EmbeddingError
-from src.pipeline.citations import invalid_citations
+from src.pipeline.citations import invalid_citations, uncited_paragraphs
 from src.pipeline.generator import LLMCallError
 from src.pipeline.prompts import version_header
 from src.pipeline.rewriter import QueryRewriter, SkippingRewriter
@@ -279,14 +279,17 @@ class SingleModePipeline:
             return
         status, reason = _status_of(stream.finish_reason)
         # 버전 검사 결과는 로그로만 남긴다 — 이벤트 계약은 그대로 (R-12-7)
-        version = check_answer("".join(progress.answer), selection.chunks, req.source_key)
-        if version.forbidden or version.ungrounded:
+        answer = "".join(progress.answer)
+        version = check_answer(answer, selection.chunks, req.source_key)
+        uncited = uncited_paragraphs(answer)
+        if version.forbidden or version.ungrounded or uncited:
             logger.info(
                 "answer_version_check",
                 extra={
                     "request_id": req.request_id,
                     "forbidden": list(version.forbidden),
                     "ungrounded_count": len(version.ungrounded),
+                    "uncited_paragraphs": len(uncited),  # R-12-8 — 인용 없는 산문 단락 수
                 },
             )
         yield self._done(

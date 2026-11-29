@@ -16,6 +16,7 @@ from typing import Any
 
 from src.domain.retrieval import RetrievedChunk
 from src.eval.questions import VERSION_SOURCE_KEYS
+from src.pipeline.citations import uncited_paragraphs
 from src.pipeline.version_check import check_answer
 
 
@@ -62,6 +63,7 @@ def attach_context(rows: list[dict[str, Any]]) -> None:
 
 def scan(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
     flagged, totals = [], {v: [0, 0] for v in VERSION_SOURCE_KEYS}
+    uncited = {v: [0, 0] for v in VERSION_SOURCE_KEYS}  # (인용 없는 단락이 있는 답변, 그 단락 수)
     for row in rows:
         answer = row.get("answer") or ""
         version = row.get("version")
@@ -71,6 +73,10 @@ def scan(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
             answer, _chunks(row.get("context") or []), VERSION_SOURCE_KEYS[version]
         )
         totals[version][0] += 1
+        paragraphs = uncited_paragraphs(answer)
+        if paragraphs:
+            uncited[version][0] += 1
+            uncited[version][1] += len(paragraphs)
         if result.flagged:
             totals[version][1] += 1
             flagged.append(
@@ -81,7 +87,15 @@ def scan(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
                 }
             )
     return {
-        "summary": {v: {"answers": n, "flagged": f} for v, (n, f) in totals.items()},
+        "summary": {
+            v: {
+                "answers": n,
+                "flagged": f,
+                "with_uncited": uncited[v][0],
+                "uncited_paragraphs": uncited[v][1],
+            }
+            for v, (n, f) in totals.items()
+        },
         "flagged": flagged,
     }
 

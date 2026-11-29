@@ -1,0 +1,34 @@
+{
+ "summary": {
+  "v0.3": {
+   "answers": 20,
+   "flagged": 0,
+   "with_uncited": 17,
+   "uncited_paragraphs": 28
+  },
+  "v1.x": {
+   "answers": 20,
+   "flagged": 2,
+   "with_uncited": 14,
+   "uncited_paragraphs": 20
+  }
+ },
+ "flagged": [
+  {
+   "question_id": "RET-001",
+   "version": "v1.x",
+   "forbidden": [
+    "initialize_agent",
+    "langchain.llms"
+   ]
+  },
+  {
+   "question_id": "RET-035",
+   "version": "v1.x",
+   "forbidden": [
+    "LLMChain",
+    "ConversationChain"
+   ]
+  }
+ ]
+}
