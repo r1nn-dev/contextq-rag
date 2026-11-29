@@ -21,7 +21,8 @@ def test_repository_config_uses_confirmed_values() -> None:
 def test_repository_stream_and_generation_values_follow_policy() -> None:
     config = load_rag_config()
 
-    assert config.generation.prompt_version == "single_v2"
+    assert config.generation.prompt_version == "single_v3"
+    assert config.generation.interpreted_question is True
     assert config.generation.compare_prompt_version == "compare_v1"
     stream = config.stream
     assert (stream.heartbeat_seconds, stream.max_duration_seconds) == (10, 120)
