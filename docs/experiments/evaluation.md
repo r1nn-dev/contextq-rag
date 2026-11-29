@@ -147,7 +147,7 @@ TTFT = t_first_token_event - t_request_sent
 - **측정 위치**: 클라이언트 (curl 또는 k6 스크립트)
 - **측정 횟수**: 20회 (10회 워밍업 제외 → 유효 10회)
 - **보고 통계**: mean, p50, p95, min, max
-- **목표**: p95 ≤ 3,000ms (EC2 t3.small)
+- **목표**: p50 ≤ 3,000ms, p95 ≤ 5,000ms (EC2 t3.small) — 기획서·실험 절차(E5)·테스트 계획과 같은 값(2026-11-30 정합)
 
 #### Retriever 지연 (E5 부속)
 
@@ -325,7 +325,7 @@ E1·E2는 평가 러너가 행 단위 결과와 요약을 함께 만든다(`make
 | E2 | MRR@5 (채택 전략) | ≥ 0.60 |
 | E3 | VER (L1·R1 대비 L0) | L0 VER ≥ L1·R1 (격리 효과 입증) |
 | E3 | Cohen's κ | ≥ 0.61 |
-| E5 | TTFT p95 | ≤ 3,000ms |
+| E5 | TTFT p50 / p95 | ≤ 3,000ms / ≤ 5,000ms |
 | E5 | RetrieverLatency p95 | ≤ 500ms |
 | E6 | 에러율 | ≤ 1% |
 
