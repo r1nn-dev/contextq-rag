@@ -108,9 +108,9 @@ VER(condition) = |{(q,v) : label_version_error(q,v,condition) == 1}| / |Q_shared
 - `Q_shared`: 20문항, `V = {v0.3, v1.x}` → 총 40개 (q, v) 쌍
 - `label_version_error`: 블라인드 레이블링 결과 (0 = 오류 없음, 1 = 오류)
 
-#### Cohen's κ (레이블러 간 일치도)
+#### Cohen's κ (Claude 채점과 사람 표본의 일치도)
 
-서로 독립적으로 레이블링한 두 결과 사이의 일치도.
+서로 독립적으로 채점한 두 결과 사이의 일치도. 2026-11-30부터 E3는 Claude 채점 160건 중 사람이 채점한 표본 20건(조건별 5건)에서 두 결과의 κ를 잰다(`docs/experiments/protocol.md` > 실험 E3).
 
 ```
 κ = (P_o - P_e) / (1 - P_e)
@@ -124,7 +124,7 @@ VER(condition) = |{(q,v) : label_version_error(q,v,condition) == 1}| / |Q_shared
 | 0.61–0.80 | 양호한 일치 |
 | > 0.80 | 거의 완전한 일치 |
 
-**κ ≥ 0.61 미만이면 레이블링 기준을 재협의하고 재레이블링한다.**
+**κ가 0.61 미만이면 루브릭·채점 프롬프트를 고치고 전체를 다시 채점한다.**
 
 #### 근거 품질 (Evidence Quality, R1·R2 조건만)
 
@@ -246,8 +246,8 @@ EmbeddingLatency = t_embed_done - t_embed_start
   "label_version_error": 0,
   "label_evidence_quality": null,
   "label_usefulness": 2,
-  "labeler": "r1nn-dev",
-  "labeler_b": "external",
+  "labeler": "claude-opus-5-5",
+  "labeler_b": "human-sample",
   "kappa_pair": 0.74
 }
 ```
@@ -352,7 +352,7 @@ E1·E2는 평가 러너가 행 단위 결과와 요약을 함께 만든다(`make
 
 ## 미결 사항
 
-- [ ] **EV-1** E3 외부 레이블러 섭외 및 레이블링 가이드 작성 (W4 이전)
+- [x] **EV-1** E3 외부 레이블러 섭외 및 레이블링 가이드 작성 — 섭외하지 못해 Claude 채점 + 사람 표본 확인으로 바꿨다(2026-11-30, `protocol.md` > 실험 E3)
 - [ ] **EV-2** `scripts/eval/aggregate_e3.py`·`aggregate_e5.py` 구현 (E1·E2 집계는 평가 러너가 수행)
 - [ ] **EV-3** E6 k6 시나리오 S0~S4 스크립트 작성 (`scripts/load/`) — `docs/experiments/protocol.md` > 실험 E6 참조
 - [ ] **EV-4** TTFT 측정 위치 확정 — 클라이언트 측(curl) vs 서버 로그 중 primary로 사용할 기준 결정
