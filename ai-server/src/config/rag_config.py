@@ -119,6 +119,10 @@ class CompareModelConfig(BaseModel):
     max_tokens: int = Field(gt=0)
     timeout_seconds: float = Field(gt=0)
     max_retries: int = Field(ge=0)
+    # 생성 전체 예산 — 비교 모드 30초 상한(rag.yaml stream)에서 재작성·검색 여유를 뺀 값 (R-12-8)
+    budget_seconds: float = Field(default=27, gt=0)
+    # 남은 예산이 이보다 적으면 파싱 실패 재시도를 하지 않는다
+    min_retry_seconds: float = Field(default=5, gt=0)
     parse_retries: int = Field(ge=0, le=1)  # 정책서 §5.6 "1회 재시도"
 
     def resolve_model(self, override: str = "") -> str:
