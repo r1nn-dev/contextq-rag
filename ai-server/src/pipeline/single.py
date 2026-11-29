@@ -123,8 +123,10 @@ class SingleModePipeline:
         *,
         tau_overrides: Mapping[str, float] | None = None,
         rewriter: QueryRewriter | None = None,
+        interpreted_question: bool = False,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
+        self.interpreted_question = interpreted_question
         self.retriever = retriever
         self.generator = generator
         self.rewriter: QueryRewriter = rewriter or SkippingRewriter()
@@ -213,11 +215,18 @@ class SingleModePipeline:
         yield replace(meta, sources=sources).to_dict()
 
         display_name = req.index.display_name or req.source_key
+        # 해석된 질문은 설정이 켜지고 재작성이 성공했을 때만 넘긴다 (정책서 §5.2)
+        extra = (
+            {"interpreted_question": rewrite.rewritten}
+            if self.interpreted_question and rewrite.rewritten
+            else {}
+        )
         stream = self.generator.generate_stream(
             req.question,
             selection.chunks,
             display_name=display_name,
             prompt_version=req.prompt_version,
+            **extra,
         )
         logger.info(
             "llm_stream_start",
