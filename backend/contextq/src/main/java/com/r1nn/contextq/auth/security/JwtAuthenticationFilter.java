@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -22,8 +23,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <p>Valid token → authenticated principal whose name is the user ID ({@code sub}) and whose
  * authority is the role. No header → anonymous (the entry point answers {@code AUTH_TOKEN_MISSING}
  * on protected paths). A present but expired or invalid token is answered with 401 at once, also on
- * public paths, so the client refreshes instead of silently becoming a guest — except under {@code
- * /api/v1/auth/}, where login·refresh must work with a stale header.
+ * public paths, so the client refreshes instead of silently becoming a guest — except on the
+ * token-free auth endpoints (signup·login·refresh·logout), which must work with a stale header.
+ * {@code /auth/me} is not one of them: it needs the token, so its errors must reach the client
+ * (api-spec §1.5).
  *
  * <p>Not a Spring bean on purpose: it is added to the security chain only, never to the servlet
  * filter chain.
@@ -31,7 +34,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private static final String BEARER = "Bearer ";
-  private static final String AUTH_PATH = "/api/v1/auth/";
+
+  /** Auth endpoints that run without an access token (api-spec §0.6). */
+  public static final Set<String> TOKEN_FREE_AUTH_PATHS =
+      Set.of(
+          "/api/v1/auth/signup",
+          "/api/v1/auth/login",
+          "/api/v1/auth/refresh",
+          "/api/v1/auth/logout");
 
   private final JwtProvider jwtProvider;
   private final ErrorResponseWriter errorWriter;
@@ -59,7 +69,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
               List.of(new SimpleGrantedAuthority(claims.role().name())));
       SecurityContextHolder.getContext().setAuthentication(authentication);
     } catch (BusinessException e) {
-      if (!request.getRequestURI().startsWith(AUTH_PATH)) {
+      if (!TOKEN_FREE_AUTH_PATHS.contains(request.getRequestURI())) {
         errorWriter.write(response, e.getErrorCode());
         return;
       }

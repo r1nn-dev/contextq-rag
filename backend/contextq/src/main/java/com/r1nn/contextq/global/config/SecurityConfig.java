@@ -26,9 +26,8 @@ public class SecurityConfig {
   };
 
   /** Login·signup·refresh·logout work without an access token (api-spec §0.6). */
-  private static final String[] AUTH_PUBLIC = {
-    "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout"
-  };
+  private static final String[] AUTH_PUBLIC =
+      JwtAuthenticationFilter.TOKEN_FREE_AUTH_PATHS.toArray(String[]::new);
 
   @Bean
   SecurityFilterChain securityFilterChain(
