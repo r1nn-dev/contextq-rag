@@ -1,7 +1,7 @@
 /* Landing (docs/ui/screenshots/01, 02; design.md §4·§6) */
 .landing {
   min-height: 100%;
-  background: var(--bg);
+  background: var(--page-bg);
 }
 
 .landing-nav {
@@ -13,7 +13,7 @@
   align-items: center;
   gap: 10px;
   padding: 0 48px;
-  background: var(--bg);
+  background: var(--page-bg);
   border-bottom: 1px solid var(--border);
 }
 .landing-nav .brand {

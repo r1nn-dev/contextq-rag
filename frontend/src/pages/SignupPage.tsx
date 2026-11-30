@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { signup } from '@/api/auth'
 import { ApiError } from '@/api/http'
-import { LogoMark } from '@/components/common/Logo'
+import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/hooks/useAuth'
 import { validateCredentials } from '@/types/auth'
 import '@/styles/auth.css'
@@ -53,7 +53,7 @@ export function SignupPage(): JSX.Element {
     <div className="auth-page">
       <form className="auth-card" onSubmit={(e) => void submit(e)} noValidate>
         <Link to="/" className="auth-brand">
-          <LogoMark /> ContextQ-RAG
+          <Logo size={30} />
         </Link>
         <h1>계정 만들기</h1>
         <p className="subtitle">버전별 공식 문서 Q&amp;A 플랫폼</p>
