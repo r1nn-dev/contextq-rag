@@ -46,7 +46,11 @@ interface AnswerFixture {
 }
 
 const LEGACY: AnswerFixture = {
-  files: ['docs/docs/how_to/sequence.ipynb', 'docs/docs/versions/migrating_chains/llm_chain.ipynb'],
+  files: [
+    'docs/docs/how_to/sequence.ipynb',
+    'docs/docs/versions/migrating_chains/llm_chain.ipynb',
+    'docs/docs/how_to/callbacks_runtime.ipynb',
+  ],
   sources: [
     {
       rank: 1,
@@ -59,6 +63,13 @@ const LEGACY: AnswerFixture = {
       headingPath: 'Versions > Migrating chains > SequentialChain API Reference',
       siteUrl: 'https://python.langchain.com/v0.3/docs/versions/migrating_chains/llm_chain/',
       similarity: 0.81,
+    },
+    // retrieved but never cited, so the panel shows the "함께 검색된 문서" group (R-12-6)
+    {
+      rank: 3,
+      headingPath: 'How-to guides > Callbacks > Passing callbacks at runtime',
+      siteUrl: 'https://python.langchain.com/v0.3/docs/how_to/callbacks_runtime/',
+      similarity: 0.74,
     },
   ],
   answer: [

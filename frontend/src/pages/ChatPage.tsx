@@ -24,6 +24,7 @@ import { isRecord } from '@/types/api'
 import type { ChatMode } from '@/types/chat'
 import type { ConversationDetail } from '@/types/conversation'
 import type { Source } from '@/types/sources'
+import { finishedCitedRanks } from '@/utils/citations'
 import { formatDate } from '@/utils/format'
 import '@/styles/chat.css'
 import '@/styles/compare.css'
@@ -301,6 +302,7 @@ export function ChatPage(): JSX.Element {
           ? '질문을 바꿔 다시 입력하세요'
           : '이어서 질문하세요'
   const showPanel = panelSources.length > 0
+  const panelCited = panelTurn !== null ? finishedCitedRanks(panelTurn.text, panelTurn.done) : null
   const versionLabel = isCompare ? `${labelA} · ${labelB}` : (source?.versionLabel ?? '')
   const modeTags = isCompare ? (
     <>
@@ -531,6 +533,7 @@ export function ChatPage(): JSX.Element {
           sources={panelSources}
           streaming={panelTurn?.phase === 'streaming'}
           activeRank={panelTurn?.key === focusKey ? activeRank : null}
+          cited={panelCited}
           onClose={narrow ? closeDrawer : undefined}
         />
       )}
