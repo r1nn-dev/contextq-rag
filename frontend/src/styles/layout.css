@@ -207,6 +207,35 @@
   font-size: 20px;
 }
 
+/* folded sidebar: a narrow rail with the open and new-chat buttons */
+.sidebar-rail {
+  width: 52px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+}
+
+/* below 1100px the sidebar and the source panel open over the page */
+.sidebar.overlay {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--backdrop);
+}
+
 /* recent conversations (screenshot 06) */
 .conv-list {
   display: flex;

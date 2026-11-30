@@ -16,6 +16,7 @@ import { turnsFromDetail } from '@/hooks/savedTurns'
 import { useAuth } from '@/hooks/useAuth'
 import { guestHistory } from '@/hooks/guestHistory'
 import { useConversationList } from '@/hooks/useConversationList'
+import { NARROW_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
 import { findSource, frameworkName, useSources, versionTone } from '@/hooks/useSources'
 import { useSseQuery, type Turn } from '@/hooks/useSseQuery'
@@ -76,6 +77,10 @@ export function ChatPage(): JSX.Element {
   const { user } = useAuth()
   const conversationList = useConversationList()
   const isGuest = user === null
+  // below 1100px the source panel is a drawer opened from a citation or the header button
+  const narrow = useMediaQuery(NARROW_QUERY)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   const [limitCode, setLimitCode] = useState<string | null>(null)
   const [pickedKey, setPickedKey] = useState<string | null>(null)
@@ -122,6 +127,7 @@ export function ChatPage(): JSX.Element {
   useEffect(() => {
     reset()
     setDraft('')
+    setDrawerOpen(false)
     setFocusKey(null)
     setActiveRank(null)
     setLoaded(null)
@@ -320,11 +326,16 @@ export function ChatPage(): JSX.Element {
       {formatDate(loaded.updatedAt)}
     </span>
   ) : (
-    showPanel && (
+    showPanel &&
+    (narrow ? (
+      <button type="button" className="header-status-btn" onClick={() => setDrawerOpen(true)}>
+        <Icon name="file" size={13} /> 참고 문서 {panelSources.length}개
+      </button>
+    ) : (
       <span className="faint header-status">
         <Icon name="clip" size={13} /> {isCompare ? '각 버전 참고 문서 포함' : `참고 ${panelSources.length}개`}
       </span>
-    )
+    ))
   )
 
   let header: JSX.Element
@@ -495,6 +506,7 @@ export function ChatPage(): JSX.Element {
                     onCitation={(rank) => {
                       setFocusKey(turn.key)
                       setActiveRank(rank)
+                      setDrawerOpen(true)
                     }}
                     onSuggest={(q) => {
                       setContinuing(true)
@@ -513,11 +525,13 @@ export function ChatPage(): JSX.Element {
 
       {limitCode !== null && <GuestLimitModal code={limitCode} onClose={() => setLimitCode(null)} />}
 
-      {showPanel && (
+      {showPanel && narrow && drawerOpen && <div className="drawer-backdrop" onClick={closeDrawer} aria-hidden="true" />}
+      {showPanel && (!narrow || drawerOpen) && (
         <SourcePanel
           sources={panelSources}
           streaming={panelTurn?.phase === 'streaming'}
           activeRank={panelTurn?.key === focusKey ? activeRank : null}
+          onClose={narrow ? closeDrawer : undefined}
         />
       )}
     </div>
