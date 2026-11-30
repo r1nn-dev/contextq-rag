@@ -42,6 +42,14 @@ openssl rand -hex 16
 > `sk-` 로 시작하는 값. 절대 저장소에 커밋하지 않는다.  
 > 생성 파라미터(temperature 0, `max_tokens` 1,024, 첫 토큰 10초, 재시도 없음)는 환경 변수가 아니라 `ai-server/configs/models.yaml` `llm`에서 바꾼다 (`docs/planning/policy.md` > §5.5).
 
+### 1.2.1 Anthropic (평가 전용)
+
+| 변수명 | 설명 | 생성 방법 | 필수 |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | E3 채점·검증 질문셋 정답 표시 등 호스트에서 돌리는 평가 스크립트의 Claude 호출 (`docs/experiments/protocol.md` > 실험 E3) | [console.anthropic.com](https://console.anthropic.com) | 선택 (평가할 때만) |
+
+> 서비스(ai-server·backend)는 쓰지 않으므로 Compose로 넘기지 않는다. 운영 서버 환경 파일에도 넣지 않는다.
+
 ### 1.3 JWT
 
 | 변수명 | 설명 | 예시 / 기본값 | 필수 |
@@ -226,6 +234,7 @@ POSTGRES_PORT=5432
 # OpenAI
 # ================================================
 OPENAI_API_KEY=            # platform.openai.com
+# ANTHROPIC_API_KEY=<placeholder>   # 평가 스크립트 전용 (E3 채점) — 서비스는 쓰지 않음
 
 # ================================================
 # JWT
