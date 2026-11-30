@@ -104,6 +104,7 @@ def build_services(settings: Settings, index: IndexServices) -> ChatServices:
         config.retrieval,
         tau_overrides=settings.tau_overrides(),
         rewriter=rewriter,
+        interpreted_question=config.generation.interpreted_question,
     )
     compare = ComparePipeline(
         searcher,

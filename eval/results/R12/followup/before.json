@@ -1,0 +1,52 @@
+[
+ {
+  "id": "F00",
+  "answer": "LangChain v0.3 기준\n\n어떤 기능에 대한 예제 코드를 원하시는지 구체적으로 말씀해 주시면 해당하는 예제를 제공해 드리겠습니다. 현재 제공할 수 있는 예제는 다음과 같습니다:\n\n1. 커스텀 LLM 클래스 생성\n2. LLMChain에서 LCEL로 마이그레이션\n3. 텍스트 요약\n4. 도구/함수 호출\n\n원하는 예제를 말씀해 주세요!",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F01",
+  "answer": "LangChain v0.3 기준\n\n`trim_messages`를 사용할 때 주의할 점은 다음과 같습니다:\n\n1. **토큰 수 제한**: 모든 모델은 입력으로 받을 수 있는 토큰 수에 제한이 있습니다. 따라서 긴 메시지나 긴 대화 기록을 다룰 때는 메시지의 길이를 관리해야 합니다[6].\n\n2. **메시지 시작 조건**: 대부분의 채팅 모델은 대화 기록이 HumanMessage 또는 SystemMessage로 시작되기를 기대합니다. `start_on=\"human\"`을 설정하면 유효한 대화 기록을 생성할 수 있습니다[7].\n\n3. **SystemMessage 포함 여부**: 원래의 대화 기록에 SystemMessage가 포함되어 있다면, 이를 유지하는 것이 좋습니다. SystemMessage는 모델에 대한 특별한 지침을 포함하고 있습니다[7].\n\n4. **부분 메시지 허용 여부**: `allow_partial` 매개변수를 통해 부분 메시지를 허용할지 여부를 설정할 수 있습니다. 이 설정에 따라 결과가 달라질 수 있습니다[4].\n\n이러한 점들을 고려하여 `trim_messages`를 적절히 사용해야 합니다.",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F02",
+  "answer": "LangChain v0.3 기준\n\n아래는 고정 예제를 사용하는 기본적인 코드 예시입니다:\n\n```python\nfrom langchain.prompts import ChatPromptTemplate\n\n# 예제 정의\nexamples = [\n    {\"input\": \"2 + 2\", \"output\": \"4\"},\n    {\"input\": \"3 + 5\", \"output\": \"8\"},\n]\n\n# ChatPromptTemplate 생성\nprompt_template = ChatPromptTemplate.from_examples(examples)\n\n# 메시지 포맷팅\nformatted_messages = prompt_template.format_messages()\n```\n\n이 코드는 고정 예제를 사용하여 LLM에 입력을 제공하는 방법을 보여줍니다 [3].",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F03",
+  "answer": "LangChain v0.3 기준\n\nPrompt Templates를 사용할 때 주의할 점은 다음과 같습니다:\n\n1. **입력 변수 관리**: Prompt Templates는 입력으로 딕셔너리를 받으며, 각 키는 템플릿에서 채워야 할 변수를 나타냅니다. 따라서 입력 변수를 정확히 관리해야 합니다[2].\n\n2. **형식 일관성**: 템플릿의 형식이 일관되게 유지되어야 하며, 예를 들어 시스템 메시지와 사용자 메시지의 형식이 일치해야 합니다[1][4].\n\n3. **예제 선택**: Few-shot prompting을 사용할 때는 적절한 예제를 선택하는 것이 중요합니다. 예제는 입력에 따라 동적으로 선택되며, 이 과정에서 모델의 성능에 영향을 줄 수 있습니다[3][8].\n\n4. **모델 호환성**: 사용하려는 모델이 함수 호출을 지원하는지 확인해야 합니다. 특정 모델은 특정 형식의 프롬프트에 더 잘 반응할 수 있습니다[7].\n\n이러한 점들을 유의하여 Prompt Templates를 활용하면 보다 효과적인 결과를 얻을 수 있습니다.",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F04",
+  "answer": "LangChain v0.3 기준\n\n다음은 사용자 쿼리에 포함된 텍스트를 가진 모든 문서를 반환하는 간단한 리트리버 예제 코드입니다.\n\n```python\nfrom langchain.retrievers import BaseRetriever\nfrom langchain.schema import Document\n\nclass SimpleRetriever(BaseRetriever):\n    def _get_relevant_documents(self, query: str) -> list[Document]:\n        # 여기서 쿼리에 포함된 텍스트를 가진 문서를 반환하는 로직을 구현합니다.\n        # 예를 들어, 데이터베이스나 웹 요청을 통해 문서를 가져올 수 있습니다.\n        return [Document(page_content=\"이 문서는 쿼리와 관련이 있습니다.\")]\n\n# 리트리버 인스턴스 생성\nretriever = SimpleRetriever()\n```\n\n이 코드는 `BaseRetriever` 클래스를 상속받아 `_get_relevant_documents` 메서드를 구현하여 쿼리에 관련된 문서를 반환합니다 [3][4][8].",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F05",
+  "answer": "LangChain v1.x 기준\n\nLangChain을 사용할 때 주의할 점은 다음과 같습니다:\n\n1. **민감한 작업에 대한 인간 승인**: LangChain은 민감한 작업을 실행하기 전에 인간의 승인을 요구하는 내장 미들웨어를 제공합니다. 이는 재정 거래, 생산 데이터 삭제 또는 수정, 외부 당사자와의 통신 전송 등 비즈니스에 중대한 영향을 미치는 작업에 유용합니다[2].\n\n2. **신뢰성 있는 에이전트 구축**: LangChain을 사용하여 에이전트를 구축할 때, 프로토타입을 만드는 것은 쉽지만, 생산에 배포할 수 있을 만큼 신뢰할 수 있는 에이전트를 만드는 것은 여전히 어렵습니다[3].\n\n3. **적절한 도구 선택**: LangChain은 다양한 오픈 소스 패키지를 유지 관리하며, 각 패키지는 에이전트 개발 스택에서 다른 목적을 가지고 있습니다. 따라서 필요에 맞는 도구를 선택하는 것이 중요합니다[6].\n\n이러한 점들을 고려하여 LangChain을 활용하면 보다 효과적인 AI 애플리케이션을 개발할 수 있습니다.",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F06",
+  "answer": "LangChain v1.x 기준\n\n어떤 특정한 예제 코드가 필요한지 명시하지 않으셨습니다. 하지만 일반적인 사용 예제를 제공하겠습니다. 아래는 LangChain의 기본 사용법에 대한 예제입니다:\n\n```python\nfrom langchain import OpenAI\n\n# 모델 초기화\nmodel = OpenAI(model_name=\"gpt-3.5-turbo\")\n\n# 메시지 입력\nresponse = model.invoke(\"안녕하세요, 오늘 날씨는 어떤가요?\")\n\n# 응답 출력\nprint(response)\n```\n\n이 코드는 OpenAI 모델을 사용하여 간단한 질문에 대한 응답을 생성하는 예제입니다. 더 구체적인 예제가 필요하시면 말씀해 주세요. [5]",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F07",
+  "answer": "LangChain v1.x 기준\n\nLangChain을 사용할 때 주의할 점은 다음과 같습니다:\n\n1. **메시지 형식 확인**: 모든 입력은 LangChain 메시지 클래스의 배열 또는 지원되는 메시지 유사 형식이어야 합니다. 잘못된 형식의 입력은 오류를 발생시킬 수 있습니다 [2][5].\n\n2. **문자열 변환 방지**: 메시지를 모델에 전달하기 전에 의도하지 않은 문자열 변환이나 변형이 발생하지 않도록 확인해야 합니다 [2].\n\n3. **메시지 객체 검사**: 오류가 발생할 경우, 스택 추적을 검토하고 메시지 객체를 모델에 전달하기 전에 로깅 문을 추가하여 메시지 객체를 검사하는 것이 좋습니다 [2].\n\n이러한 점들을 유의하면 LangChain을 보다 효과적으로 사용할 수 있습니다.",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F08",
+  "answer": "LangChain v1.x 기준\n\n아래는 LangChain에서 retriever를 사용하는 예제 코드입니다:\n\n```python\nfrom typing import List\n\nfrom langchain_core.documents import Document\nfrom langchain_core.runnables import chain\n\n\n@chain\ndef retriever(query: str) -> List[Document]:\n    return vector_store.similarity_search(query, k=1)\n\n\nretriever.batch(\n    [\n        \"How many distribution centers does Nike have in the US?\",\n        \"When was Nike incorporated?\",\n    ],\n)\n```\n\n이 코드는 `similarity_search`를 사용하여 쿼리에 대한 결과를 검색하는 간단한 retriever를 정의합니다 [1].",
+  "status": "COMPLETED"
+ },
+ {
+  "id": "F09",
+  "answer": "LangChain v1.x 기준\n\nLangChain을 사용할 때 주의할 점은 다음과 같습니다:\n\n1. **신뢰성**: LangChain을 사용하여 에이전트를 구축할 때, 프로토타입을 만드는 것은 쉽지만, 생산 환경에 배포할 수 있을 만큼 신뢰할 수 있는 에이전트를 만드는 것은 여전히 어렵습니다. 따라서 신뢰성을 고려해야 합니다 [1].\n\n2. **민감한 작업에 대한 승인**: LangChain은 민감한 작업을 실행하기 전에 인간의 승인을 요구하는 내장 미들웨어를 제공합니다. 이는 재정 거래, 생산 데이터 수정, 외부 당사자와의 통신 등 비즈니스에 중대한 영향을 미치는 작업에 대해 매우 효과적인 가드레일입니다 [7].\n\n3. **복잡한 애플리케이션의 추적**: LangChain으로 구축한 애플리케이션이 복잡해질수록, 체인이나 에이전트 내부에서 어떤 일이 일어나고 있는지를 검사하는 것이 중요합니다. 이를 위해 LangSmith를 사용하여 추적을 기록하는 것이 좋습니다 [3].\n\n이러한 점들을 유의하여 LangChain을 활용하면 보다 효과적인 결과를 얻을 수 있습니다.",
+  "status": "COMPLETED"
+ }
+]

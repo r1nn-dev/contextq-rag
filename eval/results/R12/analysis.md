@@ -85,3 +85,23 @@
 
 - Hit@5가 바뀐 Q-gen 13문항의 영어 질의에 검색 엔진식 군더더기가 있었다: `site:langchain.readthedocs.io`(4건), "LangChain documentation"(2건), 한글이 남은 질의 1건("vector store 사용법"). 프롬프트(`search_query_en_v1`)가 검색 엔진 질의처럼 쓰게 만든 것으로 본다.
 - 같은 군더더기가 eval-v1 질의에도 있는지는 확인하지 않았다. 프롬프트를 고쳐 다시 판정하면 같은 항목에서 Q-gen을 세 번째로 재게 되어 규칙(§1, 항목마다 Before/After 두 번)에 어긋난다. 개선이 필요하면 별도 항목으로 계획하고 사용자 결정을 받는다.
+
+## 7. R-12-5 — 해석된 질문을 생성 프롬프트에 전달 (2026-11-30, #209)
+
+| 항목 | 내용 |
+| --- | --- |
+| 표본 | eval-v1 Q-ret 버전별 앞 5문항이 첫 턴, 고정 이어서 질문("그거 예제 코드도 보여줘" / "그거 쓸 때 주의할 점은?")이 둘째 턴 — 10쌍 |
+| 고정 | 첫 턴 답변과 재작성 결과를 한 번 만들어(`followup/turns.json`, 재작성 10/10 `OK`) Before·After가 같은 검색 질의를 쓴다 |
+| Before / After | `single_v2`·해석된 질문 없음 / `single_v3`·해석된 질문 전달 |
+| 판정 | `claude-opus-5-5` 블라인드 쌍 비교(X·Y 순서 교대, 조건 이름 비공개) — `followup/judgments.json` |
+
+| 지표 (규칙 §5.3) | Before | After | 판정 |
+| --- | --- | --- | --- |
+| ① 이어서 질문 쌍 비교 | before 승 2 | after 승 6 (동률 2) | 통과 |
+| ② Q-ret COMPLETED (2단계 60건) | 37 | 37 | 통과 |
+| ② sentinel 노출 | 0 | 0 | 통과 |
+| ③ Q-oos 2단계 처리 (LOW_SIMILARITY + LLM_ABSTAIN) | 11 + 6 | 11 + 6 | 통과 |
+
+- **채택한다.** `configs/rag.yaml` `generation.prompt_version: single_v3`, `interpreted_question: true`.
+- 판정 사유 요약: after가 이긴 6쌍은 "그거"를 첫 답변의 대상(PromptTemplate, 커스텀 미들웨어 등)으로 풀어 답했다. before가 이긴 2쌍(F04·F08)은 재작성 질의가 첫 답변의 일부(retriever만)를 대상으로 좁혀, 해석된 질문이 오히려 범위를 줄였다.
+- 표본 10쌍이라 한 쌍이 10%p다. 2단계 측정은 단일 턴이라 해석된 질문이 들어가지 않으며, 새 규칙 ⑥이 단일 턴 답변을 바꾸지 않음을 확인하는 회귀 지표다.

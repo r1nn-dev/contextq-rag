@@ -179,3 +179,24 @@ def test_brackets_in_code_are_not_citations() -> None:
     )
 
     assert cited_numbers(answer) == [1, 2]
+
+
+def test_interpreted_question_is_appended_to_user_message() -> None:
+    from src.pipeline.prompts import build_messages
+
+    plain = build_messages(
+        "single_v3", display_name="LangChain v1.x", question="그거 예제?", chunks=[]
+    )
+    with_hint = build_messages(
+        "single_v3",
+        display_name="LangChain v1.x",
+        question="그거 예제?",
+        chunks=[],
+        interpreted_question="create_agent 예제는?",
+    )
+
+    assert plain[1]["content"] == "그거 예제?"
+    assert (
+        with_hint[1]["content"] == "그거 예제?\n\n[대화 맥락으로 해석한 질문] create_agent 예제는?"
+    )
+    assert with_hint[0]["content"] == plain[0]["content"]

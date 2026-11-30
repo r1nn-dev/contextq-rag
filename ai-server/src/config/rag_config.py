@@ -39,6 +39,8 @@ class RetrievalConfig(BaseModel):
 class GenerationConfig(BaseModel):
     prompt_version: str = Field(min_length=1)  # 요청에 promptVersion이 없을 때
     compare_prompt_version: str = Field(default="compare_v1", min_length=1)  # 비교 모드 기본값
+    # 이어서 질문의 재작성 결과를 단일 모드 생성에 "해석된 질문"으로 넣는다 (정책서 §5.2)
+    interpreted_question: bool = False
 
 
 class StreamConfig(BaseModel):

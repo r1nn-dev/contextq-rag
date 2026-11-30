@@ -126,10 +126,15 @@ class OpenAIAnswerGenerator:
         *,
         display_name: str,
         prompt_version: str,
+        interpreted_question: str | None = None,
     ) -> OpenAIGenerationStream:
         """프롬프트가 없으면 즉시 `PromptNotFoundError`. OpenAI 호출은 첫 이터레이션에서 한다."""
         messages = build_messages(
-            prompt_version, display_name=display_name, question=query, chunks=chunks
+            prompt_version,
+            display_name=display_name,
+            question=query,
+            chunks=chunks,
+            interpreted_question=interpreted_question,
         )
         request = {
             "model": self.model,

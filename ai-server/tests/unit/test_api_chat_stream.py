@@ -79,7 +79,7 @@ def test_streams_contract_valid_events() -> None:
     assert [e["event"] for e in events] == ["meta", "token", "done"]
     assert events[1]["t"] == "LangChain v1.x 기준 답 [1]"
     assert events[0]["requestId"] == "req-9"
-    assert events[-1]["promptVersion"] == "single_v2"  # 요청에 없으면 rag.yaml 기본값
+    assert events[-1]["promptVersion"] == "single_v3"  # 요청에 없으면 rag.yaml 기본값
 
 
 def test_request_id_falls_back_to_header() -> None:

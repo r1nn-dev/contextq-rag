@@ -55,16 +55,24 @@ def build_messages(
     display_name: str,
     question: str,
     chunks: Sequence[RetrievedChunk],
+    interpreted_question: str | None = None,
     prompts_dir: Path = PROMPTS_DIR,
 ) -> list[dict[str, str]]:
-    """system = 규칙 + 번호 붙은 [참고 문서], user = 질문 원문."""
+    """system = 규칙 + 번호 붙은 [참고 문서], user = 질문 원문.
+
+    `interpreted_question`(이어서 질문의 재작성 결과)이 있으면 user 메시지에 한 줄 붙인다.
+    답변 대상은 원 질문이고, 해석된 질문은 지시어를 풀기 위한 참고다(정책서 §5.2).
+    """
     system = load_template(prompt_version, prompts_dir).render(
         display_name=display_name,
         header=version_header(display_name),
         documents=_documents(chunks),
         sentinel=NO_ANSWER_SENTINEL,
     )
-    return [{"role": "system", "content": system}, {"role": "user", "content": question}]
+    user = question
+    if interpreted_question:
+        user = f"{question}\n\n[대화 맥락으로 해석한 질문] {interpreted_question}"
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def _documents(chunks: Sequence[RetrievedChunk], prefix: str = "") -> list[dict[str, object]]:

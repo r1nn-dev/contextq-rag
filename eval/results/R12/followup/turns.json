@@ -1,0 +1,112 @@
+[
+ {
+  "id": "F00",
+  "source_key": "langchain_v03",
+  "question_id": "RET-002",
+  "first": "LangChain v0.3에서 LLMChain을 쓰던 코드는 어떻게 바꿔야 해?",
+  "first_answer": "LangChain v0.3 기준, `LLMChain`을 사용하는 코드는 LCEL 구현으로 마이그레이션해야 합니다. 다음은 `LLMChain`에서 LCEL로의 마이그레이션을 위한 몇 가지 장점입니다:\n\n- 내용과 매개변수에 대한 명확성.\n- 스트리밍이 더 쉬워짐.\n- 원시 메시지 출력에 대한 더 쉬운 접근.\n\n마이그레이션을 위해서는 다음과 같은 단계를 따를 수 있습니다:\n\n1. `LLMChain`을 사용하던 코드를 찾아서 LCEL로 변경합니다.\n2. 필요한 경우 새로운 프롬프트 템플릿과 LLM을 설정합니다.\n\n자세한 마이그레이션 가이드는 [이 문서](https://python.langchain.com/docs/versions/migrating_chains/llm_chain.ipynb)를 참조하세요 [1][2].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 예제 코드도 보여줘",
+  "rewritten": "LLMChain을 사용하는 예제 코드는 어떻게 되나요?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F01",
+  "source_key": "langchain_v03",
+  "question_id": "RET-004",
+  "first": "LangChain v0.3에서 ConversationBufferMemory 대신 대화 기록을 관리하려면 어떻게 해?",
+  "first_answer": "LangChain v0.3 기준, `ConversationBufferMemory` 대신 대화 기록을 관리하려면 `trim_messages` 함수를 사용하여 대화 기록을 처리하는 방법을 적용할 수 있습니다. 이 방법은 대화의 마지막 `n`개의 메시지를 유지하고, 메시지 수가 `n`을 초과할 경우 가장 오래된 메시지를 삭제하는 방식입니다. \n\n예를 들어, 다음과 같은 방식으로 구현할 수 있습니다:\n\n```python\nfrom langchain.memory import trim_messages\n\n# 대화 기록을 관리하는 로직\ndef manage_conversation_history(conversation_history, n):\n    return trim_messages(conversation_history, n)\n```\n\n이렇게 하면 대화가 진행됨에 따라 대화 기록을 효율적으로 관리할 수 있습니다 [3][4].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 쓸 때 주의할 점은?",
+  "rewritten": "trim_messages` 함수를 쓸 때 주의할 점은?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F02",
+  "source_key": "langchain_v03",
+  "question_id": "RET-006",
+  "first": "에이전트가 무엇이고 어떻게 동작하는지 설명해줘.",
+  "first_answer": "",
+  "first_status": "NO_CONTEXT",
+  "follow_up": "그거 예제 코드도 보여줘",
+  "rewritten": "에이전트의 예제 코드는?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F03",
+  "source_key": "langchain_v03",
+  "question_id": "RET-008",
+  "first": "LangChain v0.3에서 PromptTemplate과 ChatPromptTemplate으로 프롬프트를 만드는 방법은?",
+  "first_answer": "LangChain v0.3 기준\n\nPromptTemplate과 ChatPromptTemplate을 사용하여 프롬프트를 만드는 방법은 다음과 같습니다.\n\n1. **PromptTemplate**: 기본적인 프롬프트 템플릿을 생성할 수 있습니다. 사용자의 입력과 변수를 받아서 언어 모델에 전달할 수 있는 형식으로 변환합니다.\n\n   ```python\n   from langchain_core.prompts import PromptTemplate\n\n   prompt_template = PromptTemplate(\n       input_variables=[\"language\", \"text\"],\n       template=\"Translate '{text}' into {language}.\"\n   )\n   ```\n\n2. **ChatPromptTemplate**: 여러 메시지를 포함하는 프롬프트 템플릿을 생성할 수 있습니다. 시스템 메시지와 사용자 메시지를 조합하여 사용할 수 있습니다.\n\n   ```python\n   from langchain_core.prompts import ChatPromptTemplate\n\n   chat_prompt_template = ChatPromptTemplate([\n       (\"system\", \"You are a helpful assistant\"),\n       (\"user\", \"Tell me a joke about {topic}\")\n   ])\n   ```\n\n이 두 가지 템플릿은 사용자의 입력을 언어 모델이 이해할 수 있는 형식으로 변환하는 데 도움을 줍니다[2][3][4][7].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 쓸 때 주의할 점은?",
+  "rewritten": "PromptTemplate과 ChatPromptTemplate을 사용할 때 주의할 점은?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F04",
+  "source_key": "langchain_v03",
+  "question_id": "RET-010",
+  "first": "Retriever가 무엇이고 벡터 스토어와 어떤 관계야?",
+  "first_answer": "LangChain v0.3 기준\n\nRetriever는 자연어 쿼리를 사용하여 문서를 검색하는 간단한 인터페이스를 구현하는 구성 요소입니다. Retriever는 문서를 쉽게 검색할 수 있도록 하는 인덱스를 활용하는 경우가 많습니다. 벡터 스토어는 이러한 인덱스의 한 형태로, 문서의 벡터 표현을 저장하고 검색하는 데 사용됩니다. 벡터 스토어를 사용하여 Retriever를 구축하면, 벡터 스토어의 검색 방법(예: 유사도 검색)을 사용하여 텍스트를 쿼리할 수 있습니다[1][2][4][6].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 예제 코드도 보여줘",
+  "rewritten": "Retriever의 예제 코드는?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F05",
+  "source_key": "langchain_v1x",
+  "question_id": "RET-001",
+  "first": "LangChain v1.x에서 에이전트에 커스텀 함수 툴을 정의하고 추가하는 방법을 알려줘.",
+  "first_answer": "LangChain v1.x 기준\n\n에이전트에 커스텀 함수 툴을 정의하고 추가하는 방법은 다음과 같습니다. 아래의 예시는 간단한 LangChain 에이전트를 생성하고 커스텀 툴을 추가하는 방법을 보여줍니다.\n\n```python\nfrom langchain.agents import create_openai_agent\nfrom langchain.tools import Tool\n\n# 커스텀 함수 정의\ndef my_custom_function(input):\n    return f\"Processed: {input}\"\n\n# 커스텀 툴 생성\ncustom_tool = Tool(\n    name=\"MyCustomTool\",\n    func=my_custom_function,\n    description=\"This is a custom tool that processes input.\"\n)\n\n# 에이전트 생성\nagent = create_openai_agent(tools=[custom_tool])\n\n# 에이전트 사용\nresponse = agent.run(\"Test input\")\nprint(response)\n```\n\n위의 코드에서 `my_custom_function`은 입력을 처리하는 커스텀 함수이며, `Tool` 클래스를 사용하여 이를 툴로 정의합니다. 이후 `create_openai_agent` 함수를 사용하여 에이전트를 생성하고, 커스텀 툴을 에이전트에 추가합니다. 마지막으로 에이전트를 실행하여 결과를 출력합니다. [2]",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 쓸 때 주의할 점은?",
+  "rewritten": "LangChain v1.x에서 에이전트에 커스텀 함수 툴을 정의하고 추가할 때 주의할 점은?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F06",
+  "source_key": "langchain_v1x",
+  "question_id": "RET-003",
+  "first": "LangChain v1.x에서 모델 호출 전후에 실행되는 커스텀 미들웨어를 만드는 방법은?",
+  "first_answer": "LangChain v1.x 기준\n\n모델 호출 전후에 실행되는 커스텀 미들웨어를 만들기 위해서는 `before_model` 및 `after_model` 메서드를 사용하여 미들웨어를 정의할 수 있습니다. 이 방법을 통해 모델 호출 전후에 특정 작업을 수행할 수 있습니다.\n\n예를 들어, 다음과 같이 커스텀 미들웨어를 정의할 수 있습니다:\n\n```python\nfrom langchain.agents.middleware import Middleware\n\nclass CustomMiddleware(Middleware):\n    def before_model(self, inputs):\n        # 모델 호출 전에 실행할 코드\n        print(\"모델 호출 전:\", inputs)\n\n    def after_model(self, outputs):\n        # 모델 호출 후에 실행할 코드\n        print(\"모델 호출 후:\", outputs)\n```\n\n이 미들웨어를 에이전트에 추가하여 사용할 수 있습니다:\n\n```python\nfrom langchain.agents import create_agent\n\nagent = create_agent(\n    model=\"your-model-name\",\n    tools=[your_tools],\n    middleware=[CustomMiddleware()]\n)\n```\n\n이렇게 하면 모델 호출 전후에 정의한 커스텀 미들웨어가 실행됩니다. [8]",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 예제 코드도 보여줘",
+  "rewritten": "LangChain v1.x에서 모델 호출 전후에 실행되는 커스텀 미들웨어의 예제 코드는?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F07",
+  "source_key": "langchain_v1x",
+  "question_id": "RET-005",
+  "first": "LangChain v1.x에서 SystemMessage와 HumanMessage 리스트로 모델에 프롬프트를 전달하는 방법은?",
+  "first_answer": "LangChain v1.x 기준\n\n모델에 프롬프트를 전달하기 위해 `SystemMessage`와 `HumanMessage` 객체를 리스트로 생성한 후, 이를 모델에 전달하면 됩니다. 아래는 그 예시입니다.\n\n```python\nfrom langchain.chat_models import init_chat_model\nfrom langchain.messages import HumanMessage, SystemMessage\n\nmodel = init_chat_model(\"gpt-5-nano\")\n\nsystem_msg = SystemMessage(\"You are a helpful assistant.\")\nhuman_msg = HumanMessage(\"Hello, how are you?\")\n\n# 메시지 리스트 생성\nmessages = [system_msg, human_msg]\nresponse = model.invoke(messages)  # AIMessage 반환\n```\n\n이 코드는 `SystemMessage`와 `HumanMessage`를 포함한 메시지 리스트를 모델에 전달하여 응답을 받는 방법을 보여줍니다 [2][4].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 쓸 때 주의할 점은?",
+  "rewritten": "LangChain v1.x에서 SystemMessage와 HumanMessage 리스트로 모델에 프롬프트를 전달할 때 주의할 점은?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F08",
+  "source_key": "langchain_v1x",
+  "question_id": "RET-007",
+  "first": "LangChain v1.x에서 문서를 임베딩해 벡터 스토어에 넣고 retriever로 검색하는 방법은?",
+  "first_answer": "LangChain v1.x 기준\n\n문서를 임베딩하고 벡터 스토어에 넣은 후 retriever로 검색하는 방법은 다음과 같습니다.\n\n1. **문서 객체 생성**: PDF와 같은 소스에서 `Document` 객체를 생성합니다.\n2. **임베딩 생성**: 문서의 내용을 임베딩합니다.\n3. **벡터 스토어에 인덱싱**: 생성한 임베딩을 벡터 스토어에 저장합니다.\n4. **retriever로 검색**: 벡터 스토어를 retriever로 래핑하여 쿼리에 대한 유사한 문서를 검색합니다.\n\n예제 코드는 다음과 같습니다:\n\n```python\nfrom langchain_core.documents import Document\nfrom langchain_core.runnables import chain\n\n# 문서 객체 생성\ndocuments = [Document(page_content=\"문서 내용입니다.\")]\n\n# 벡터 스토어에 인덱싱\nvector_store.add_documents(documents)\n\n@chain\ndef retriever(query: str):\n    return vector_store.similarity_search(query, k=1)\n\n# 검색 예시\nresults = retriever(\"문서 내용에 대한 쿼리입니다.\")\n```\n\n이 코드는 문서를 벡터 스토어에 추가하고, 쿼리를 통해 유사한 문서를 검색하는 기본적인 방법을 보여줍니다 [1][4].",
+  "first_status": "COMPLETED",
+  "follow_up": "그거 예제 코드도 보여줘",
+  "rewritten": "LangChain v1.x에서 문서를 임베딩하고 벡터 스토어에 넣은 후 retriever로 검색하는 예제 코드는?",
+  "rewrite_status": "OK"
+ },
+ {
+  "id": "F09",
+  "source_key": "langchain_v1x",
+  "question_id": "RET-009",
+  "first": "LangChain v1.x에서 에이전트 실행 중 LLM 토큰을 스트리밍하는 방법은?",
+  "first_answer": "",
+  "first_status": "NO_CONTEXT",
+  "follow_up": "그거 쓸 때 주의할 점은?",
+  "rewritten": "LangChain v1.x에서 에이전트 실행 중 LLM 토큰을 스트리밍할 때 주의할 점은?",
+  "rewrite_status": "OK"
+ }
+]

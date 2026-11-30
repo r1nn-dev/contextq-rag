@@ -215,7 +215,7 @@ if max_similarity < τ:
 
 - 파일명(확장자 제외)이 `prompt_version`이다. 문구를 바꿀 때는 기존 파일을 고치지 않고 새 버전 파일을 추가한다 (정책서 §5.5).
 - 규칙은 정책서 §5.5 다섯 가지다: ① 컨텍스트 밖 지식으로 API·코드를 만들지 않는다 ② 주장마다 `[n]` 인용 ③ 선택 버전을 답변 첫 줄에 명시 ④ 코드 예시는 컨텍스트 코드에 근거 ⑤ 근거가 부족하면 기준 버전 줄 없이 `[[NO_ANSWER]]`만 출력(③보다 우선).
-- 버전 이력: `single_v1` → `single_v2`(#108) — v1은 ③과 ⑤의 우선순위가 없어 모델이 `LangChain v1.x 기준 [[NO_ANSWER]]`처럼 머리말 뒤에 sentinel을 써 판정을 빠져나갔다. v2는 ⑤가 ③보다 우선임을 명시한다. sentinel 판정 규칙은 정책서 §5.4.
+- 버전 이력: `single_v1` → `single_v2`(#108) → `single_v3`(R-12-5, 규칙 ⑥ 해석된 질문 줄 해석) — v1은 ③과 ⑤의 우선순위가 없어 모델이 `LangChain v1.x 기준 [[NO_ANSWER]]`처럼 머리말 뒤에 sentinel을 써 판정을 빠져나갔다. v2는 ⑤가 ③보다 우선임을 명시한다. sentinel 판정 규칙은 정책서 §5.4.
 - 답변은 한국어, API명·코드·에러 메시지는 원문 유지 (정책서 §5.1).
 - 템플릿 변수: `display_name`(예: LangChain v1.x), `documents[]`(`rank`·`heading_path`·`file_path`·`content`). `rank`가 인용 번호이며 SSE meta.sources rank와 같다.
 - 메시지: system = 규칙 + 번호 붙은 [참고 문서], user = 질문 원문. 단일 모드 R-4 범위에서는 대화 이력을 생성 메시지에 넣지 않는다(멀티턴은 질의 재작성으로 처리, §3.1).
