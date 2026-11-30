@@ -1,0 +1,66 @@
+{"candidate_id": "C00-0", "topic": "에이전트 만들기", "in_scope": true, "query": "에이전트란 뭘까?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C00-1", "topic": "에이전트 만들기", "in_scope": true, "query": "어떻게 에이전트 만들지?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C00-2", "topic": "에이전트 만들기", "in_scope": true, "query": "LangChain 에이전트에선 뭐 써?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C01-0", "topic": "에이전트에 내가 만든 함수를 도구로 붙이기", "in_scope": true, "query": "에이전트에 함수 어떻게 붙여?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C01-1", "topic": "에이전트에 내가 만든 함수를 도구로 붙이기", "in_scope": true, "query": "도구 추가는 어떤 코드 써야해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C01-2", "topic": "에이전트에 내가 만든 함수를 도구로 붙이기", "in_scope": true, "query": "함수 테스트는 어떻게 해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C02-0", "topic": "모델 답변을 정해진 형식(객체·JSON)으로 받기", "in_scope": true, "query": "모델이 JSON으로 응답하게 하려면?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C02-1", "topic": "모델 답변을 정해진 형식(객체·JSON)으로 받기", "in_scope": true, "query": "객체 형태로 데이터 출력 뭐가 필요해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C02-2", "topic": "모델 답변을 정해진 형식(객체·JSON)으로 받기", "in_scope": true, "query": "정해진 형식으로 답받는 방법은?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C03-0", "topic": "답변을 글자 단위로 흘려보내기(스트리밍)", "in_scope": true, "query": "스트리밍 기능 어떻게 쓰냐?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C03-1", "topic": "답변을 글자 단위로 흘려보내기(스트리밍)", "in_scope": true, "query": "글자 단위로 보낼 땐 뭐가 필요해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C03-2", "topic": "답변을 글자 단위로 흘려보내기(스트리밍)", "in_scope": true, "query": "효율적으로 구현하는 법 알려줘", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C04-0", "topic": "대화 기록을 기억하게 하기", "in_scope": true, "query": "대화기록 어떻게 기억해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C04-1", "topic": "대화 기록을 기억하게 하기", "in_scope": true, "query": "이전 대화는 어디서봐?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C04-2", "topic": "대화 기록을 기억하게 하기", "in_scope": true, "query": "기억하는거 설정하는법 있어?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C05-0", "topic": "프롬프트 템플릿 만들기", "in_scope": true, "query": "프롬프트 템플릿이 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C05-1", "topic": "프롬프트 템플릿 만들기", "in_scope": true, "query": "어떻게 만들어야 해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C05-2", "topic": "프롬프트 템플릿 만들기", "in_scope": true, "query": "응용 예시좀 알려줘!", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C06-0", "topic": "PDF·웹페이지 같은 문서 불러오기", "in_scope": true, "query": "PDF파일 어떻게 불러와?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C06-1", "topic": "PDF·웹페이지 같은 문서 불러오기", "in_scope": true, "query": "웹페이지 자료 가져오는 법?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C06-2", "topic": "PDF·웹페이지 같은 문서 불러오기", "in_scope": true, "query": "문서에서 텍스트 추출하려면?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C07-0", "topic": "긴 문서를 작은 조각으로 나누기", "in_scope": true, "query": "문서 쪼개는 법 알려줘", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C07-1", "topic": "긴 문서를 작은 조각으로 나누기", "in_scope": true, "query": "최적의 chunk 크기 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C07-2", "topic": "긴 문서를 작은 조각으로 나누기", "in_scope": true, "query": "langchain에서 어떻게 해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C08-0", "topic": "임베딩 만들고 벡터 저장소에 넣기", "in_scope": true, "query": "임베딩이 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C08-1", "topic": "임베딩 만들고 벡터 저장소에 넣기", "in_scope": true, "query": "벡터 저장소는 어떻게 써?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C08-2", "topic": "임베딩 만들고 벡터 저장소에 넣기", "in_scope": true, "query": "langchain에서 임베딩 만드는 방법?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C09-0", "topic": "질문과 관련된 문서 찾아오기(리트리버)", "in_scope": true, "query": "리트리버 어떤거야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C09-1", "topic": "질문과 관련된 문서 찾아오기(리트리버)", "in_scope": true, "query": "문서 찾아오는 방법 알려줘", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C09-2", "topic": "질문과 관련된 문서 찾아오기(리트리버)", "in_scope": true, "query": "검색 정확도 어떻게 높여?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C10-0", "topic": "채팅 모델 호출할 때 설정 바꾸기(온도 등)", "in_scope": true, "query": "온도 설정 어떻게 바꿔?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C10-1", "topic": "채팅 모델 호출할 때 설정 바꾸기(온도 등)", "in_scope": true, "query": "채팅 모델 속도 조절 가능해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C10-2", "topic": "채팅 모델 호출할 때 설정 바꾸기(온도 등)", "in_scope": true, "query": "다양성 높이는 방법 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C11-0", "topic": "도구 실행 전에 사람 승인 받기", "in_scope": true, "query": "도구 실행할때 승인어떻게받아?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C11-1", "topic": "도구 실행 전에 사람 승인 받기", "in_scope": true, "query": "사람 승인이필요한이유뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C11-2", "topic": "도구 실행 전에 사람 승인 받기", "in_scope": true, "query": "어떤사람이승인해야해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C12-0", "topic": "에이전트가 중간에 뭘 하는지 보기·디버깅", "in_scope": true, "query": "에이전트의 행동 어떻게 확인해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C12-1", "topic": "에이전트가 중간에 뭘 하는지 보기·디버깅", "in_scope": true, "query": "디버깅할 땐 뭐부터 체크해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C12-2", "topic": "에이전트가 중간에 뭘 하는지 보기·디버깅", "in_scope": true, "query": "중간 과정 결과 볼 수 있어?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C13-0", "topic": "같은 요청의 모델 응답 캐시하기", "in_scope": true, "query": "응답 캐시가 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C13-1", "topic": "같은 요청의 모델 응답 캐시하기", "in_scope": true, "query": "모델 응답 어떻게 저장해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C13-2", "topic": "같은 요청의 모델 응답 캐시하기", "in_scope": true, "query": "캐시 효율적으로 쓰는 법 알려줘", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C14-0", "topic": "여러 단계를 이어서 실행하기(체인)", "in_scope": true, "query": "체인 어떻게 써?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C14-1", "topic": "여러 단계를 이어서 실행하기(체인)", "in_scope": true, "query": "여러단계 연결은?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C14-2", "topic": "여러 단계를 이어서 실행하기(체인)", "in_scope": true, "query": "체인 속도 느려지면?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C15-0", "topic": "시스템·사용자 메시지 같은 메시지 형식 다루기", "in_scope": true, "query": "시스템 메시지 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C15-1", "topic": "시스템·사용자 메시지 같은 메시지 형식 다루기", "in_scope": true, "query": "사용자 메시지의 역할은?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C15-2", "topic": "시스템·사용자 메시지 같은 메시지 형식 다루기", "in_scope": true, "query": "메시지 형식 어떻게 바꿔?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C16-0", "topic": "Django 모델끼리 관계 맺기", "in_scope": false, "query": "ForeignKey란 뭘까?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C16-1", "topic": "Django 모델끼리 관계 맺기", "in_scope": false, "query": "모델 관계는 어떻게 만들지?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C16-2", "topic": "Django 모델끼리 관계 맺기", "in_scope": false, "query": "ManyToMany는 언제 써?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C17-0", "topic": "React 컴포넌트 상태 관리", "in_scope": false, "query": "상태 관리할 땐 useState만 써?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C17-1", "topic": "React 컴포넌트 상태 관리", "in_scope": false, "query": "Context API는 언제 써야돼?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C17-2", "topic": "React 컴포넌트 상태 관리", "in_scope": false, "query": "상태를 컴포넌트에서 어떻게 가져와?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C18-0", "topic": "파이썬 가상환경 만들기", "in_scope": false, "query": "가상환경 뭘로 만들어?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C18-1", "topic": "파이썬 가상환경 만들기", "in_scope": false, "query": "activate는 어떻게 해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C18-2", "topic": "파이썬 가상환경 만들기", "in_scope": false, "query": "필요한 패키지 설치는?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C19-0", "topic": "LangChain 다음 버전 출시 날짜", "in_scope": false, "query": "다음 버전 출시일 언제야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C19-1", "topic": "LangChain 다음 버전 출시 날짜", "in_scope": false, "query": "새 버전 기능 뭘 기대해?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C19-2", "topic": "LangChain 다음 버전 출시 날짜", "in_scope": false, "query": "업데이트 관련 소식 있어?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C20-0", "topic": "OpenAI API 요금", "in_scope": false, "query": "OpenAI API 요금 언제 올라?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C20-1", "topic": "OpenAI API 요금", "in_scope": false, "query": "무료 사용량 얼마야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C20-2", "topic": "OpenAI API 요금", "in_scope": false, "query": "다른 요금제 차이 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C21-0", "topic": "쿠버네티스에 앱 배포하기", "in_scope": false, "query": "쿠버네티스로 앱 배포할 때 필요한 설정은?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C21-1", "topic": "쿠버네티스에 앱 배포하기", "in_scope": false, "query": "yaml 파일 구조 뭐야?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}
+{"candidate_id": "C21-2", "topic": "쿠버네티스에 앱 배포하기", "in_scope": false, "query": "kubectl로 배포하는 방법은?", "model": "gpt-4o-mini-2024-07-18", "temperature": 1.0, "seed": 20261130}

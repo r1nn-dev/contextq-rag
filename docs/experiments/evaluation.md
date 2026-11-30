@@ -1,6 +1,6 @@
 # RAG 평가 지표 및 방법론
 
-> **최종 수정**: 2026-11-17
+> **최종 수정**: 2026-11-30
 
 ---
 
@@ -83,6 +83,17 @@ ContaminationRate@K = (1/|Q|) × Σ ContaminationRate@K(q)
 | **F1_NC** | 2 × (Recall_NC × (1−FPR_NC)) / (Recall_NC + (1−FPR_NC)) | FPR_NC ≤ 0.05 범위에서 최대화 (τ 선택 기준) |
 
 τ 결정 절차: `docs/experiments/protocol.md` > 실험 E1 참조.
+
+### 2.2a 질문 일반화 검증 (R-12)
+
+답변 품질 개선이 eval-v1에만 맞춘 결과인지 가르기 위해, eval-v1과 분리한 검증 질문셋 Q-gen으로 판정한다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 질문셋 | `eval/generalization/questions/` — 학생 말투의 짧은 한국어 질문, 범위 안 24(버전별 12)·범위 밖 6 |
+| 작성 방법 | 질문은 OpenAI 모델이 주제 목록만 보고 생성, 정답 섹션·범위 밖 여부는 Claude가 버전별 섹션 목록 전체를 보고 표시(2026-11-30 결정 — 사람 레이블러 미섭외). 절차와 기록은 `eval/generalization/README.md` |
+| 지표 | Hit@5(§2.1)·범위 밖 거르기(최대 유사도 < τ 비율) |
+| 규칙 | 조정은 eval-v1, 판정은 Q-gen. 채택 조건·목표값·범위 축소 기준은 `eval/generalization/decision_rules.md`(첫 측정 전 커밋) |
 
 ---
 
@@ -357,6 +368,7 @@ E1·E2는 평가 러너가 행 단위 결과와 요약을 함께 만든다(`make
 | v0.2 | Precision@K / 버전 혼입률 수식의 `c.version` → `c.source_key` 통일; E1 결과 JSONL의 `chunks_returned.version` → `source_key` |
 | v0.3 | Hit@K gold 판정을 `{file_path, heading_path}` 쌍 + 하위 섹션 포함으로 확정 (질문셋 v1 형식 확정) |
 | v0.4 | 결과 경로를 `eval/results/{E1,E2,…}/`로 통일, E1·E2 집계를 평가 러너(`make eval`) 요약 CSV로 변경, 러너 출력 필드 노트 |
+| v0.5 | §2.2a 질문 일반화 검증 질문셋(Q-gen)과 결정 규칙 위치 추가 |
 
 ---
 
