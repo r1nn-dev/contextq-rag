@@ -66,7 +66,7 @@ export function Sidebar({ children, overlay = false, onFold }: SidebarProps): JS
     <aside className={overlay ? 'sidebar overlay' : 'sidebar'}>
       <div className="sidebar-top">
         <Link to="/" className="sidebar-logo">
-          <Logo subtitle="버전별 공식 문서 Q&A" />
+          <Logo />
         </Link>
         <ThemeToggle />
         {onFold !== undefined && (

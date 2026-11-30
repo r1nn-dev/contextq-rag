@@ -1,10 +1,11 @@
 /* Design tokens — docs/ui/design.md §2 (light: presentation blue indigo, dark: earlier screens).
    The OS setting decides until the theme toggle sets <html data-theme> for this page load. */
 :root {
-  --bg: #ffffff;
-  --sidebar-bg: #f4f6fb;
+  --bg: #f3f5f9;
+  --page-bg: #f8f9fb;
+  --sidebar-bg: #ebeef4;
   --surface: #ffffff;
-  --surface-2: #f4f6fb;
+  --surface-2: #f5f7fa;
   --tint: #e6eaf4;
   --border: #e1e5f0;
   --border-2: #cdd3e6;
@@ -25,6 +26,8 @@
   --danger: #b4383b;
   --danger-dim: #f8e4e4;
   --backdrop: rgba(27, 35, 71, 0.45);
+  --logo-ink: #1e2756;
+  --logo-cite: #4f63c9;
   color-scheme: light;
   --code-bg: #1f2329;
   --code-text: #abb2bf;
@@ -41,6 +44,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #0d0f1b;
+    --page-bg: #0d0f1b;
     --sidebar-bg: #131629;
     --surface: #1a1e32;
     --surface-2: #1f2438;
@@ -64,12 +68,15 @@
     --danger: #f87171;
     --danger-dim: rgba(248, 113, 113, 0.14);
     --backdrop: rgba(0, 0, 0, 0.55);
+    --logo-ink: #d5dbfa;
+    --logo-cite: #8b98f7;
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
   --bg: #0d0f1b;
+  --page-bg: #0d0f1b;
   --sidebar-bg: #131629;
   --surface: #1a1e32;
   --surface-2: #1f2438;
@@ -93,6 +100,8 @@
   --danger: #f87171;
   --danger-dim: rgba(248, 113, 113, 0.14);
   --backdrop: rgba(0, 0, 0, 0.55);
+  --logo-ink: #d5dbfa;
+  --logo-cite: #8b98f7;
   color-scheme: dark;
 }
 

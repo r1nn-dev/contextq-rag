@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api/http'
-import { LogoMark } from '@/components/common/Logo'
+import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/hooks/useAuth'
 import { isRecord } from '@/types/api'
 import '@/styles/auth.css'
@@ -51,7 +51,7 @@ export function LoginPage(): JSX.Element {
     <div className="auth-page">
       <form className="auth-card" onSubmit={(e) => void submit(e)} noValidate>
         <Link to="/" className="auth-brand">
-          <LogoMark /> ContextQ-RAG
+          <Logo size={30} />
         </Link>
         <h1>로그인</h1>
         <p className="subtitle">대화 이력과 비교 모드는 로그인한 뒤 쓸 수 있습니다.</p>
