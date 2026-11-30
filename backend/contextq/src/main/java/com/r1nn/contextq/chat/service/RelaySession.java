@@ -234,9 +234,16 @@ final class RelaySession {
         similarity(s.path("similarity")));
   }
 
+  /**
+   * Parses everything before marking the stream ended: if {@code done} cannot be read, the
+   * exception reaches {@link #fail} while the stream is still open, so the browser gets an {@code
+   * error} and the message is stored at once instead of waiting for the sweeper (INV-06).
+   */
   private void onDone(JsonNode done) {
-    ended = true;
     MessageStatus status = MessageStatus.valueOf(done.path("status").asString());
+    if (!status.isTerminal()) { // done.status is one of the four terminal states (부록 B)
+      throw new IllegalArgumentException("done.status is not terminal: " + status);
+    }
     JsonNode usage = done.path("usage");
     JsonNode latency = done.path("latency");
     AnswerOutcome outcome =
@@ -255,6 +262,7 @@ final class RelaySession {
             integer(latency, "ttftMs"),
             integer(latency, "totalMs"),
             done.hasNonNull("compareResult") ? done.get("compareResult").toString() : null);
+    ended = true;
     recorder.finish(status, outcome, false); // NO_CONTEXT and completed answers are not refunded
   }
 
