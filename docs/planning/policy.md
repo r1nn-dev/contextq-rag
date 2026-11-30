@@ -302,7 +302,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | --- | --- |
 | 대상 | 요청 source의 ACTIVE run 컬렉션 1개만 직접 지정(1차 격리) + 결과 메타데이터 재검증(INV-02, 2차) |
 | Top-K | 확정 **8** — E2(2026-11-18, `eval/results/E2/decision.md`): 채택 전략 C에서 Hit@3 0.55 → Hit@5 0.65 → Hit@8 0.775, 두 증가폭 모두 ≥ 2%p (`eval/decision_rules.md` §2) |
-| 임계값 τ | source_key별 값(ADR-008, `ai-server/configs/rag.yaml`, `TAU_{SOURCE_KEY}`로 덮어쓰기). 확정 — E1(2026-11-18, `eval/results/E1/analysis.md`): `langchain_v03` **0.29**, `langchain_v1x` **0.34** |
+| 임계값 τ | source_key별 값(ADR-008, `ai-server/configs/rag.yaml`, `TAU_{SOURCE_KEY}`로 덮어쓰기). 확정 — E1(2026-11-18, `eval/results/E1/analysis.md`) 후 서비스 인덱스(전략 C)로 재보정(2026-11-30, `eval/results/R12/analysis.md`): `langchain_v03` **0.29**, `langchain_v1x` **0.3687** |
 | 컨텍스트 채택 | Top-K 중 similarity ≥ τ 인 청크만 컨텍스트에 넣음 |
 | 컨텍스트 예산 | 3,000 토큰 고정(성능 우선, `eval/decision_rules.md` §4). 초과 시 낮은 rank부터 제외(청크 중간 절단 금지) |
 | 지연 기록 | `rewrite_ms`, `embed_ms`, `retrieve_ms`를 done 이벤트와 DB에 기록 |

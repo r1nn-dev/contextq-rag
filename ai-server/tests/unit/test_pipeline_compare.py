@@ -27,7 +27,7 @@ INDEX_A = ActiveIndex("langchain_v03", "v0.3", 6, SHA_A, date(2026, 11, 18), 900
                       "text-embedding-3-small", "LangChain v0.3")  # fmt: skip
 INDEX_B = ActiveIndex("langchain_v1x", "v1.x", 10, SHA_B, date(2026, 11, 18), 700,
                       "text-embedding-3-small", "LangChain v1.x")  # fmt: skip
-PASS, FAIL = 0.9, 0.1  # τ: v0.3 0.29 · v1.x 0.34
+PASS, FAIL = 0.9, 0.1  # τ: v0.3 0.29 · v1.x 0.3687
 
 
 class SideSearcher:
