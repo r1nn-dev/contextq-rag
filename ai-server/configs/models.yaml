@@ -36,3 +36,5 @@ compare:
   timeout_seconds: 25               # 호출 1회 제한 — 전체 30초 상한(rag.yaml stream) 안에서 끝나도록
   max_retries: 0                    # 호출 오류는 재시도하지 않는다 (LLM_ERROR)
   parse_retries: 1                  # 파싱 실패만 1회 재시도 → 그래도 실패면 COMPARE_PARSE_ERROR
+  budget_seconds: 27                # 생성 전체 예산 — 호출마다 min(25초, 남은 예산) (R-12-8)
+  min_retry_seconds: 5              # 남은 예산이 5초 미만이면 재시도하지 않는다

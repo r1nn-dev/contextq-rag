@@ -5,11 +5,15 @@
 - 파싱 실패(스키마 불일치·`finish_reason=length`·거절·빈 결과)는 `parse_retries`만큼 다시 부르고,
   그래도 실패하면 `CompareParseError` → `error(COMPARE_PARSE_ERROR)`.
 - 호출 오류(연결·상태 코드·제한 시간)는 재시도하지 않고 `LLMCallError` → `error(LLM_ERROR)`.
+- 시간 예산(R-12-8): 호출마다 제한 시간을 min(`timeout_seconds`, 남은 `budget_seconds`)로 줄이고,
+  남은 예산이 `min_retry_seconds`보다 적으면 재시도하지 않는다. 25초 × 2회가 30초 상한을 넘어
+  재시도가 상한에 잘려 UPSTREAM_TIMEOUT으로 끝나던 문제를 막는다.
 - 인용 후처리·`no_evidence` 고정은 하지 않는다. 파이프라인이 `compare_checks`로 한다.
 """
 
 import logging
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,7 +71,9 @@ class OpenAICompareGenerator:
         *,
         model_override: str = "",
         client: Any = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self.clock = clock
         if client is None and not api_key:
             raise LLMCallError("OPENAI_API_KEY가 설정되지 않아 비교 결과를 생성할 수 없습니다")
         self.config = config
@@ -98,10 +104,17 @@ class OpenAICompareGenerator:
         usage: TokenUsage | None = None
         attempts = 0
         last: _ParseFailure | None = None
+        started = self.clock()
         while attempts <= self.config.parse_retries:
+            remaining = self.config.budget_seconds - (self.clock() - started)
+            if attempts > 0 and remaining < self.config.min_retry_seconds:
+                logger.warning("compare_retry_skipped", extra={"remaining_seconds": remaining})
+                break
             attempts += 1
             try:
-                result, model, call_usage = await self._call(messages)
+                result, model, call_usage = await self._call(
+                    messages, min(self.config.timeout_seconds, max(remaining, 1.0))
+                )
             except _ParseFailure as failure:
                 usage = _add(usage, failure.usage)
                 last = failure
@@ -112,7 +125,9 @@ class OpenAICompareGenerator:
             return CompareGeneration(result, model, _add(usage, call_usage), attempts)
         raise CompareParseError(f"비교 결과 파싱 실패 {attempts}회: {last}")
 
-    async def _call(self, messages: list[dict[str, str]]) -> tuple[CompareResult, str | None, Any]:
+    async def _call(
+        self, messages: list[dict[str, str]], timeout: float
+    ) -> tuple[CompareResult, str | None, Any]:
         try:
             response = await self.client.chat.completions.parse(
                 model=self.model,
@@ -120,7 +135,7 @@ class OpenAICompareGenerator:
                 response_format=CompareResult,
                 temperature=self.config.temperature,
                 max_tokens=self.config.max_tokens,
-                timeout=self.config.timeout_seconds,
+                timeout=timeout,
             )
         except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError) as exc:
             completion = getattr(exc, "completion", None)

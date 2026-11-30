@@ -200,3 +200,17 @@ def test_interpreted_question_is_appended_to_user_message() -> None:
         with_hint[1]["content"] == "그거 예제?\n\n[대화 맥락으로 해석한 질문] create_agent 예제는?"
     )
     assert with_hint[0]["content"] == plain[0]["content"]
+
+
+def test_uncited_paragraphs_skip_header_code_and_list_intros() -> None:
+    from src.pipeline.citations import uncited_paragraphs
+
+    answer = (
+        "LangChain v1.x 기준\n\n"
+        "에이전트는 create_agent로 만듭니다 [1].\n\n"
+        "예제 코드는 다음과 같습니다:\n\n"
+        "```python\nagent = create_agent(model, tools)\n```\n\n"
+        "이 방식은 미들웨어로 동작을 바꿀 수 있어 유연합니다."
+    )
+
+    assert uncited_paragraphs(answer) == ["이 방식은 미들웨어로 동작을 바꿀 수 있어 유연합니다."]

@@ -264,3 +264,35 @@ def test_unknown_prompt_fails_before_calling() -> None:
 def test_requires_api_key_without_client() -> None:
     with pytest.raises(LLMCallError):
         OpenAICompareGenerator("", load_compare_model_config())
+
+
+def timed_generator(
+    outcomes: list[Any], elapsed: list[float]
+) -> tuple[OpenAICompareGenerator, FakeCompletions]:
+    """호출마다 시계가 `elapsed`만큼 지난 것으로 본다 (R-12-8 시간 예산)."""
+    completions = FakeCompletions(outcomes)
+    client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    ticks = iter(elapsed)
+    gen = OpenAICompareGenerator(
+        "", load_compare_model_config(), client=client, clock=lambda: next(ticks)
+    )
+    return gen, completions
+
+
+def test_retry_timeout_is_cut_to_the_remaining_budget() -> None:
+    # 시작 0초 → 첫 호출 직전 0초 → 재시도 직전 18초: 예산 27 − 18 = 9초
+    gen, completions = timed_generator([validation_error(), response(result())], [0, 0, 18])
+
+    out = run(gen)
+
+    assert out.attempts == 2
+    assert [r["timeout"] for r in completions.requests] == [25, 9]
+
+
+def test_retry_is_skipped_when_too_little_budget_remains() -> None:
+    # 재시도 직전 23초 경과: 남은 4초 < 5초 → 재시도하지 않는다
+    gen, completions = timed_generator([validation_error(), response(result())], [0, 0, 23])
+
+    with pytest.raises(CompareParseError):
+        run(gen)
+    assert len(completions.requests) == 1

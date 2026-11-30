@@ -30,3 +30,21 @@ def cited_numbers(answer: str) -> list[int]:
 def invalid_citations(answer: str, source_count: int) -> list[int]:
     """meta.sources 범위 밖 인용 번호 → done.invalidCitations (INV-08)."""
     return [n for n in cited_numbers(answer) if not 1 <= n <= source_count]
+
+
+MIN_PARAGRAPH_CHARS = 20  # 이보다 짧은 줄(머리말·목록 머리 등)은 주장으로 보지 않는다
+
+
+def uncited_paragraphs(answer: str) -> list[str]:
+    """인용 번호가 하나도 없는 산문 단락 (R-12-8, 정책서 §5.5 규칙 ② "주장마다 [n]").
+
+    코드 블록과 첫 줄 기준 버전 머리말은 제외한다. 단락은 빈 줄로 나눈다.
+    """
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", _prose(answer)) if p.strip()]
+    if paragraphs and paragraphs[0].endswith("기준"):  # "LangChain v1.x 기준" 머리말
+        paragraphs = paragraphs[1:]
+    return [
+        p
+        for p in paragraphs
+        if len(p) >= MIN_PARAGRAPH_CHARS and not _CITATION.search(p) and not p.endswith(":")
+    ]
