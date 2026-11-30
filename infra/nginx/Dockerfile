@@ -17,7 +17,7 @@ RUN npm run build
 FROM nginx:1.27-alpine AS runtime
 
 # 레이트 리밋 기본값 — 정책서 §8.1. 전시회 조정은 기동 시 환경 변수로 덮어쓴다
-ENV NGINX_RATE_AUTH=10r/m NGINX_BURST_AUTH=5 \
+ENV NGINX_RATE_AUTH=10r/m NGINX_BURST_AUTH=5     NGINX_RATE_SESSION=30r/m NGINX_BURST_SESSION=20 \
     NGINX_RATE_CHAT=30r/m NGINX_BURST_CHAT=10 \
     NGINX_RATE_API=120r/m NGINX_BURST_API=30
 

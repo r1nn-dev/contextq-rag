@@ -47,7 +47,7 @@
 | 항목 | 설정 | 근거 |
 |---|---|---|
 | `/api/**` | 경로 그대로 `backend:8080`. `proxy_buffering off`, `proxy_read_timeout 150s` | 기획서 결정 5, ADR-003, 정책서 §2.1 |
-| 레이트 리밋 | 인증 10r/m(burst 5) · 채팅 30r/m(burst 10) · 그 외 `/api` 120r/m(burst 30), IP 단위, 초과 429 | 정책서 §8.1 |
+| 레이트 리밋 | 인증(로그인·회원가입 등 `/api/v1/auth/**`) 10r/m(burst 5) · 세션(갱신·로그아웃) 30r/m(burst 20) · 채팅 30r/m(burst 10) · 그 외 `/api`(내 정보 조회 포함) 120r/m(burst 30), IP 단위. 초과는 429 JSON `RATE_LIMITED` + 구역별 `Retry-After`(6·2·2·1초), backend가 보낸 429는 그대로 전달 | 정책서 §8.1, API 명세 §0.7 |
 | 요청 추적 ID | 클라이언트 UUID가 없으면 생성해 `X-Request-Id`로 backend에 전달, 응답·접근 로그에 기록 | 정책서 §9.4 |
 | 차단 | `/internal/**`, `/actuator/**` → 404 | 정책서 §9.4, ADR-012 |
 | Swagger UI | `/swagger-ui`, `/v3/api-docs` → backend | 정책서 §9.1 |
