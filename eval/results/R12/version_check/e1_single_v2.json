@@ -1,0 +1,22 @@
+{
+ "summary": {
+  "v0.3": {
+   "answers": 19,
+   "flagged": 0
+  },
+  "v1.x": {
+   "answers": 19,
+   "flagged": 1
+  }
+ },
+ "flagged": [
+  {
+   "question_id": "RET-001",
+   "version": "v1.x",
+   "forbidden": [
+    "initialize_agent",
+    "langchain.llms"
+   ]
+  }
+ ]
+}

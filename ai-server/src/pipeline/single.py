@@ -33,6 +33,7 @@ from src.pipeline.generator import LLMCallError
 from src.pipeline.prompts import version_header
 from src.pipeline.rewriter import QueryRewriter, SkippingRewriter
 from src.pipeline.sentinel import SentinelGate
+from src.pipeline.version_check import check_answer
 from src.retrieval.context import select_context
 from src.retrieval.errors import RetrievalError
 from src.retrieval.pointers import ActiveIndex
@@ -277,6 +278,17 @@ class SingleModePipeline:
             ).to_dict()
             return
         status, reason = _status_of(stream.finish_reason)
+        # 버전 검사 결과는 로그로만 남긴다 — 이벤트 계약은 그대로 (R-12-7)
+        version = check_answer("".join(progress.answer), selection.chunks, req.source_key)
+        if version.forbidden or version.ungrounded:
+            logger.info(
+                "answer_version_check",
+                extra={
+                    "request_id": req.request_id,
+                    "forbidden": list(version.forbidden),
+                    "ungrounded_count": len(version.ungrounded),
+                },
+            )
         yield self._done(
             req,
             progress,
