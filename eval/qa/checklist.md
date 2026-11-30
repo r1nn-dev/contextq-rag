@@ -175,4 +175,4 @@
 | QA-SV-20 | 경계 | 이력·제목 자르기 경계에 이모지 | 이어서 질문 정상, 제목 깨짐 없음 | 정책서 §5.1 | API·DB |
 | QA-SV-21 | 오류 | JSON API에 `Accept: application/xml`·`text/event-stream` | 4xx 공통 오류 형식, ERROR 로그 없음 | API §0.4 | API·로그 |
 | QA-SV-22 | 오류 | 프레임워크가 거절하는 경로(`;x=1`·`%2F`)·없는 경로 | 400·404 공통 오류 형식 | API §0.4 | API |
-| QA-SV-23 | 정상 | 단위·통합 테스트 전체(`./gradlew clean test`, `uv run pytest -q`, `ruff`, `mypy`) | 모두 통과 | CONTRIBUTING §5 | 명령 |
+| QA-SV-23 | 정상 | 단위·통합 테스트 전체(`./gradlew clean test`, `uv run pytest -q`, `ruff`, `mypy`) | 모두 통과 | AGENTS.md §7 | 명령 |
