@@ -47,4 +47,5 @@ Commit `package.json` and `package-lock.json` together (`CONTRIBUTING.md` > §0.
 | SSE event order and fields | `docs/specs/api-spec.md` > 부록 B, `contracts/sse-events.schema.json` |
 | Token, guest, and quota behavior | `docs/planning/policy.md` > §1 |
 | Screen layout | `docs/ui/app.html`, `docs/ui/README.md` |
+| Colors, fonts, components, themes | `docs/ui/design.md` |
 | Review standard | `docs/ai/review-checklist.md` > §G |
