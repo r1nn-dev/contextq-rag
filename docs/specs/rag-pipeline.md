@@ -1,6 +1,6 @@
 # RAG 파이프라인 설계
 
-> **최종 수정**: 2026-11-18
+> **최종 수정**: 2026-11-30
 
 ---
 
@@ -28,10 +28,14 @@ backend (POST /api/v1/chat/stream 중계)
   │   └─ NO  → 원본 질문 사용
   │
   ▼
-[2. 임베딩]  EmbeddingClient → text-embedding-3-small
+[1b. 검색 질의 확장]  검색 질의에 한글이 있으면 영어 검색 질의 1개 추가 (정책서 §5.2, ADR-009 개정)
+  │
+  ▼
+[2. 임베딩]  EmbeddingClient → text-embedding-3-small (질의 1~2개)
   │
   ▼
 [3. 벡터 검색]  Chroma {source_key}_run{active_run_id}  top_k=8 (rag.yaml, E2)  + 2차 메타데이터 검증(INV-02)
+  │              질의가 2개면 각각 검색 → chunk_id별 최대 유사도로 병합 → 유사도 순 Top-K
   │
   ├─ max_similarity < τ?
   │   └─ YES → [NO_CONTEXT 응답]  LLM 미호출, SSE meta→done 반환
@@ -40,7 +44,7 @@ backend (POST /api/v1/chat/stream 중계)
 [4. 컨텍스트 선택]  similarity ≥ τ 청크, 3,000토큰 예산 (RetrievedChunk 그대로)
   │
   ▼
-[5. 프롬프트 조립]  system(규칙 + 번호 붙은 참고 문서) + question
+[5. 프롬프트 조립]  system(규칙 + 번호 붙은 참고 문서) + question (+ 재작성 성공 시 해석된 질문)
   │
   ▼
 [6. LLM 스트리밍]  GPT-4o-mini, temperature=0
@@ -126,7 +130,21 @@ user:
 
 **폴백:** 3초 초과·빈 출력·200자 초과·호출 오류면 원본 `question`을 그대로 검색에 쓰고 `FALLBACK`으로 기록한다(정책서 §5.2). 에러를 호출자에게 전파하지 않는다.
 
-**사용 범위:** 재작성 질의는 검색(임베딩)에만 쓴다. 생성 프롬프트에는 원본 질문을 넣는다(ADR-009).
+**사용 범위:** 재작성 질의는 검색(임베딩)에 쓰고, 재작성이 성공하면 단일 모드 생성 프롬프트에 "해석된 질문"으로도 넣는다(§3.5, ADR-009 개정 2026-11-30). 답변 대상은 원본 질문이다.
+
+### 3.1b 단계 1b — 검색 질의 확장 (영어 검색 질의 병행)
+
+| 항목 | 내용 |
+| --- | --- |
+| **입력** | 검색 질의(첫 질문 원문 또는 재작성 질의) |
+| **조건** | 질의에 한글(U+AC00–U+D7A3)이 있을 때만. 없으면 원 질의 1개 |
+| **출력** | 검색 질의 목록(원 질의 + 영어 질의), 상태(`OK`·`FALLBACK`·`SKIPPED`), 걸린 시간(로그) |
+| **LLM** | `configs/models.yaml` `query_expansion` (gpt-4o-mini, temperature 0, 비스트리밍, 재시도 없음, 3초) |
+| **프롬프트** | `configs/prompts/{query_expansion.prompt_version}.j2` — 질문을 공식 문서 검색용 영어 질의로 바꾸고, API·클래스 이름은 그대로 둔다. 답변은 쓰지 않는다 |
+| **폴백** | 3초 초과·빈 출력·200자 초과·호출 오류 → 원 질의만(`FALLBACK`). 답변 실패가 아니다 |
+| **병합** | 같은 컬렉션을 질의별로 Top-K 검색 → `chunk_id`별 최대 유사도 → 유사도 내림차순 Top-K. 2차 메타데이터 검증은 질의별 결과에 그대로 적용 |
+| **기록** | 영어 질의는 `meta`·DB에 남기지 않고 구조화 로그(`query_expansion`)에만 남긴다 |
+| **끄기** | `configs/rag.yaml` `query_expansion.enabled` |
 
 ---
 
@@ -201,6 +219,7 @@ if max_similarity < τ:
 - 답변은 한국어, API명·코드·에러 메시지는 원문 유지 (정책서 §5.1).
 - 템플릿 변수: `display_name`(예: LangChain v1.x), `documents[]`(`rank`·`heading_path`·`file_path`·`content`). `rank`가 인용 번호이며 SSE meta.sources rank와 같다.
 - 메시지: system = 규칙 + 번호 붙은 [참고 문서], user = 질문 원문. 단일 모드 R-4 범위에서는 대화 이력을 생성 메시지에 넣지 않는다(멀티턴은 질의 재작성으로 처리, §3.1).
+- 해석된 질문(2026-11-30): 재작성이 `OK`면 user 메시지에 원 질문 다음 줄로 "대화 맥락으로 해석한 질문: {재작성 질의}"를 붙인다. 이 문구를 쓰는 프롬프트는 새 버전 파일로 추가한다(정책서 §5.5 버전 규칙).
 
 **멀티턴 메시지 조립:**
 
@@ -366,6 +385,8 @@ yield SseEvent(event="error", data={
 | --- | --- |
 | `configs/rag.yaml` `rewrite` | `prompt_version`, `history_turns`(3), `assistant_max_chars`(500), `max_output_chars`(200) |
 | `configs/models.yaml` `rewrite` | `model`·`temperature`(0)·`max_tokens`·`timeout_seconds`(3)·`max_retries`(0) |
+| `configs/rag.yaml` `query_expansion` | `enabled`, `prompt_version`, `max_output_chars`(200) — 검색용 영어 질의(§3.1b) |
+| `configs/models.yaml` `query_expansion` | `model`·`temperature`(0)·`max_tokens`·`timeout_seconds`(3)·`max_retries`(0) |
 | `configs/ingest.yaml` | 청킹 전략 A·B·C 파라미터, 기본 전략 (인덱스 빌드 전용, `docs/specs/doc-source.md` §6) |
 | `configs/rag.yaml` | `retrieval.top_k`, `retrieval.thresholds.{source_key}`(τ, ADR-008), `retrieval.context_budget_tokens` |
 | `configs/models.yaml` | `llm.model`·`temperature`(0)·`max_tokens`·`first_token_timeout_seconds`·`max_retries`, `embedding.*` |
