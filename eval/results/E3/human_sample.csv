@@ -1,0 +1,524 @@
+﻿blind_id,version,question,answer,evidence,version_error,evidence_quality,usefulness,note
+B005,v0.3,로컬에서 실행하는 모델을 연결하는 방법은?,"LangChain v0.3에서 로컬에서 실행하는 모델을 연결하는 방법은 다음과 같습니다. 일반적으로 로컬 모델을 사용하기 위해서는 `LLM` 클래스를 사용하여 모델을 초기화하고, 이를 LangChain의 파이프라인에 통합해야 합니다.
+
+여기서는 Hugging Face Transformers 라이브러리를 사용하여 로컬 모델을 연결하는 예시를 보여드리겠습니다.
+
+1. **필요한 라이브러리 설치**:
+   먼저, 필요한 라이브러리를 설치합니다. Hugging Face Transformers와 LangChain을 설치해야 합니다.
+
+   ```bash
+   pip install langchain transformers
+   ```
+
+2. **로컬 모델 로드**:
+   로컬에서 실행할 모델을 로드합니다. 예를 들어, `GPT-2` 모델을 사용할 수 있습니다.
+
+   ```python
+   from transformers import GPT2LMHeadModel, GPT2Tokenizer
+   from langchain.llms import HuggingFaceLLM
+
+   # 모델과 토크나이저 로드
+   model_name = ""gpt2""
+   tokenizer = GPT2Tokenizer.from_pretrained(model_name)
+   model = GPT2LMHeadModel.from_pretrained(model_name)
+
+   # LangChain의 LLM으로 래핑
+   llm = HuggingFaceLLM(model=model, tokenizer=tokenizer)
+   ```
+
+3. **LLM 사용**:
+   이제 `llm` 객체를 사용하여 텍스트 생성 작업을 수행할 수 있습니다.
+
+   ```python
+   prompt = ""Once upon a time""
+   response = llm(prompt)
+   print(response)
+   ```
+
+이렇게 하면 로컬에서 실행되는 모델을 LangChain과 연결하여 사용할 수 있습니다. 추가적으로, 모델의 파라미터나 설정을 조정하여 성능을 최적화할 수 있습니다. 
+
+로컬 모델을 사용할 때는 메모리와 성능에 유의해야 하며, 필요한 경우 GPU를 활용하는 것도 고려해 보세요.",,,,,
+B013,v1.x,모델이 호출되기 전후에 로깅 같은 사용자 정의 로직을 끼워 넣는 방법은?,"LangChain v1.x 기준
+
+모델이 호출되기 전후에 로깅 같은 사용자 정의 로직을 끼워 넣기 위해서는 미들웨어를 사용할 수 있습니다. `before_model`과 `after_model` 데코레이터를 사용하여 각각 모델 호출 전후에 실행할 로직을 정의할 수 있습니다.
+
+예를 들어, 모델 호출 전에 메시지 수를 로깅하는 코드는 다음과 같습니다:
+
+```python
+from langchain.agents.middleware import (
+    before_model,
+    after_model,
+    AgentState,
+    ModelRequest,
+    ModelResponse,
+)
+from langchain.agents import create_agent
+from langgraph.runtime import Runtime
+
+@before_model
+def log_before_model(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
+    print(f""About to call model with {len(state['messages'])} messages"")
+    return None
+
+@after_model
+def log_after_model(response: ModelResponse, state: AgentState, runtime: Runtime) -> None:
+    print(f""Model response received: {response}"")
+    return None
+
+agent = create_agent(
+    model=""gpt-6.1-sol"",
+    middleware=[log_before_model, log_after_model],
+    tools=[...],
+)
+```
+
+위의 예제에서 `log_before_model` 함수는 모델 호출 전에 메시지 수를 출력하고, `log_after_model` 함수는 모델의 응답을 출력합니다. 이러한 방식으로 사용자 정의 로직을 쉽게 추가할 수 있습니다 [6][8].",Short-term memory > Access memory | Prebuilt middleware > Provider-agnostic middleware | Human-in-the-loop overview > Choose an interrupt mode | Models > Structured output | Human-in-the-loop > Pause once per tool call | Custom middleware > Create middleware | Middleware overview > The agent loop | LangChain v1 migration guide > Migrate to create_agent,,,,
+B023,v1.x,실행 과정을 디버깅하거나 추적하려면 어떻게 해?,"LangChain v1.x에서 실행 과정을 디버깅하거나 추적하려면 다음과 같은 방법을 사용할 수 있습니다:
+
+1. **로깅 설정**: LangChain은 기본적으로 로깅 기능을 제공합니다. 로깅을 활성화하면 실행 과정에서 발생하는 이벤트를 기록할 수 있습니다. Python의 `logging` 모듈을 사용하여 로깅을 설정할 수 있습니다.
+
+   ```python
+   import logging
+
+   logging.basicConfig(level=logging.DEBUG)
+   logger = logging.getLogger(__name__)
+
+   # 예시: 특정 작업에서 로깅 사용
+   logger.debug(""디버그 메시지: 작업 시작"")
+   ```
+
+2. **Trace 기능 사용**: LangChain의 특정 구성 요소는 `trace` 기능을 지원합니다. 이를 통해 각 단계에서의 입력과 출력을 추적할 수 있습니다. 예를 들어, `LLMChain`을 사용할 때 `verbose` 매개변수를 `True`로 설정하면 각 단계의 세부 정보를 출력할 수 있습니다.
+
+   ```python
+   from langchain.chains import LLMChain
+
+   chain = LLMChain(llm=your_llm, verbose=True)
+   result = chain.run(""질문"")
+   ```
+
+3. **예외 처리**: 코드에서 발생할 수 있는 예외를 처리하여 문제를 추적할 수 있습니다. `try-except` 블록을 사용하여 오류 메시지를 출력하거나 로깅할 수 있습니다.
+
+   ```python
+   try:
+       result = chain.run(""질문"")
+   except Exception as e:
+       logger.error(f""오류 발생: {e}"")
+   ```
+
+4. **단위 테스트**: 각 구성 요소에 대해 단위 테스트를 작성하여 예상한 대로 작동하는지 확인할 수 있습니다. `unittest` 또는 `pytest`와 같은 테스트 프레임워크를 사용할 수 있습니다.
+
+이러한 방법들을 통해 LangChain의 실행 과정을 효과적으로 디버깅하고 추적할 수 있습니다.",,,,,
+B027,v0.3,LangChain을 새 버전으로 업그레이드할 때 무엇을 확인해야 해?,"LangChain v0.3 기준
+
+LangChain을 새 버전으로 업그레이드할 때 확인해야 할 사항은 다음과 같습니다:
+
+1. 새로운 패키지 버전 설치: `langchain-core`, `langchain` 및 사용 중인 다른 패키지(예: `langgraph`, `langchain-community`, `langchain-openai` 등)의 최신 버전을 설치합니다.
+2. 코드 검증: 새로운 패키지로 코드가 제대로 실행되는지 확인합니다(예: 유닛 테스트가 통과하는지 확인).
+3. LangChain CLI 사용: 최신 버전의 `langchain-cli`를 설치하고, 도구를 사용하여 코드에서 사용된 오래된 임포트를 새로운 임포트로 교체합니다.
+4. 경고 해결: 남아 있는 모든 비권장 경고를 수동으로 해결합니다.
+5. 유닛 테스트 재실행: 유닛 테스트를 다시 실행하여 모든 것이 정상적으로 작동하는지 확인합니다.
+6. Astream Events 사용 시 검토: `astream_events`를 사용하는 경우, Astream Events v2로의 마이그레이션 방법을 검토합니다[4].",Overview > What’s new in LangChain? | Chat models > Features | Introduction > Architecture | Migration | Introduction | LangChain release policy | Deprecations and Breaking Changes > Code that moved to another package | Migration,,,,
+B034,v0.3,LangChain 패키지를 설치하는 방법은?,"LangChain v0.3 기준
+
+LangChain 패키지를 설치하는 방법은 다음과 같습니다:
+
+1. **주 패키지 설치**:
+   - Pip을 사용하는 경우:
+     ```bash
+     pip install langchain
+     ```
+   - Conda를 사용하는 경우:
+     ```bash
+     conda install langchain -c conda-forge
+     ```
+
+2. **추가 패키지 설치**:
+   LangChain은 다양한 모델 제공자, 데이터 저장소 등과 통합할 때 많은 가치를 제공합니다. 기본적으로 이러한 통합에 필요한 종속성은 설치되지 않으므로, 특정 통합에 필요한 종속성을 별도로 설치해야 합니다[7].",How to install LangChain packages | Architecture | How-to guides > Installation | How to install LangChain packages > Ecosystem packages | Introduction | Build a Retrieval Augmented Generation (RAG) App: Part 1 > Overview | How to install LangChain packages > Official release | Migration > Installation,,,,
+B036,v0.3,도구 실행 중 오류가 나면 어떻게 처리해?,"LangChain v0.3 기준
+
+도구 실행 중 오류를 처리하는 방법에는 여러 가지가 있습니다. 다음은 몇 가지 전략입니다:
+
+1. **Try/Except 사용**: 도구 호출 단계에서 try/except를 사용하여 오류를 더 우아하게 처리할 수 있습니다. 오류가 발생하면 유용한 메시지를 반환하도록 설정할 수 있습니다.
+   ```python
+   from typing import Any
+   from langchain_core.runnables import Runnable, RunnableConfig
+
+   def try_except_tool(tool_args: dict, config: RunnableConfig) -> Runnable:
+       try:
+           complex_tool.invoke(tool_args, config=config)
+       except Exception as e:
+           return f""Calling tool with arguments:\n\n{tool_args}\n\nraised the following error:\n\n{type(e)}: {e}""
+
+   chain = llm_with_tools | (lambda msg: msg.tool_calls[0][""args""]) | try_except_tool
+
+   print(
+       chain.invoke(
+           ""use complex tool. the args are 5, 2.1, empty dictionary. don't forget dict_arg""
+       )
+   )
+   ```[4]
+
+2. **ToolException 사용**: 도구에서 오류가 발생할 경우 `ToolException`을 발생시키고, `handle_tool_errors`를 사용하여 오류 처리기를 지정할 수 있습니다. 오류 처리기는 도구에서 발생한 예외를 처리하고 적절한 출력을 반환합니다.
+   ```python
+   from langchain_core.tools import ToolException
+
+   def get_weather(city: str) -> int:
+       """"""Get weather for the given city.""""""
+       raise ToolException(f""Error: There is no city by the name of {city}."")
+   ```[5]
+
+3. **기본 오류 처리 설정**: 도구를 생성할 때 `handle_tool_errors=True`로 설정하면 기본 오류 처리 동작을 사용할 수 있습니다.
+   ```python
+   get_weather_tool = StructuredTool.from_function(
+       func=get_weather,
+       handle_tool_errors=True,
+   )
+
+   get_weather_tool.invoke({""city"": ""foobar""})
+   ```[7]
+
+이러한 방법들을 통해 도구 실행 중 발생하는 오류를 효과적으로 처리할 수 있습니다.",INVALID_TOOL_RESULTS > Troubleshooting | How to handle tool errors | How to do query validation as part of SQL question-answering > Error handling | How to handle tool errors > Try/except tool call | How to create tools > Handling Tool Errors | INVALID_PROMPT_INPUT > Troubleshooting | How to create tools > Handling Tool Errors | How to add ad-hoc tool calling capability to LLMs and Chat Models > What's next?,,,,
+B038,v1.x,문서를 벡터 스토어에 저장하고 검색하는 방법은?,"LangChain을 사용하여 문서를 벡터 스토어에 저장하고 검색하는 방법은 다음과 같습니다. 이 과정은 일반적으로 다음 단계로 구성됩니다:
+
+1. **문서 준비**: 저장할 문서를 준비합니다.
+2. **벡터화**: 문서를 벡터로 변환합니다.
+3. **벡터 스토어에 저장**: 변환된 벡터를 벡터 스토어에 저장합니다.
+4. **검색**: 쿼리를 사용하여 벡터 스토어에서 관련 문서를 검색합니다.
+
+아래는 이 과정을 구현하는 간단한 코드 예시입니다.
+
+### 1. 문서 준비
+
+```python
+from langchain.document_loaders import TextLoader
+
+# 문서 로드
+loader = TextLoader(""path/to/your/document.txt"")
+documents = loader.load()
+```
+
+### 2. 벡터화
+
+```python
+from langchain.embeddings import OpenAIEmbeddings
+
+# 벡터화 모델 초기화
+embeddings = OpenAIEmbeddings()
+
+# 문서를 벡터로 변환
+vectorized_docs = [embeddings.embed(doc) for doc in documents]
+```
+
+### 3. 벡터 스토어에 저장
+
+```python
+from langchain.vectorstores import FAISS
+
+# 벡터 스토어 초기화
+vector_store = FAISS(vectorized_docs)
+
+# 벡터 스토어에 저장
+vector_store.add_documents(documents)
+```
+
+### 4. 검색
+
+```python
+# 쿼리 벡터화
+query = ""검색할 내용""
+query_vector = embeddings.embed(query)
+
+# 벡터 스토어에서 검색
+results = vector_store.similarity_search(query_vector)
+
+# 결과 출력
+for result in results:
+    print(result)
+```
+
+이 코드는 LangChain을 사용하여 문서를 벡터 스토어에 저장하고 검색하는 기본적인 방법을 보여줍니다. 각 단계에서 필요한 라이브러리와 메서드를 사용하여 문서를 처리하고 검색할 수 있습니다. 
+
+추가적으로, 벡터 스토어의 종류나 벡터화 방법에 따라 코드가 달라질 수 있으니, 필요에 따라 적절한 설정을 조정하세요.",,,,,
+B045,v0.3,LangChain 패키지를 설치하는 방법은?,"LangChain 패키지를 설치하려면 Python의 패키지 관리자인 `pip`를 사용하면 됩니다. 다음 명령어를 터미널에 입력하여 설치할 수 있습니다:
+
+```bash
+pip install langchain
+```
+
+설치가 완료되면, Python 코드에서 LangChain을 사용할 수 있습니다. 추가적으로, 특정 기능이나 모듈을 사용하기 위해 필요한 다른 패키지도 설치해야 할 수 있습니다. 예를 들어, OpenAI API를 사용하려면 `openai` 패키지도 설치해야 합니다:
+
+```bash
+pip install openai
+```
+
+이제 LangChain을 사용할 준비가 완료되었습니다!",,,,,
+B054,v1.x,도구 실행 중 오류가 나면 어떻게 처리해?,"LangChain v1.x 기준
+
+도구 실행 중 오류가 발생하면, LangChain에서는 미들웨어를 사용하여 오류를 처리할 수 있습니다. 예를 들어, `ToolErrorMiddleware`를 사용하여 도구 실행 중 발생한 예외를 포착하고 이를 모델이 볼 수 있는 오류 메시지로 변환할 수 있습니다. 이렇게 하면 에이전트 실행이 중단되지 않고, 모델이 실패한 도구 호출을 수정하여 재시도할 수 있습니다.
+
+아래는 도구 오류를 처리하는 예시입니다:
+
+```python
+from langchain.agents import create_agent
+from langchain.agents.middleware import ToolErrorMiddleware, ToolRetryMiddleware
+
+def on_error(exc: Exception, request: ToolCallRequest) -> str | None:
+    if isinstance(exc, ValueError):
+        return f""`{request.tool_call['name']}` failed: {type(exc).__name__}. Fix the input and retry.""
+    return None
+
+agent = create_agent(
+    model=""gpt-6.1-sol"",
+    tools=[search_tool, database_tool],
+    middleware=[
+        ToolErrorMiddleware(on_error=on_error, tools=[""search_tool""]),
+        ToolRetryMiddleware(max_retries=3, on_failure=""error""),
+    ],
+)
+```
+
+이 예시에서는 `on_error` 함수를 정의하여 특정 예외를 처리하고, `ToolErrorMiddleware`와 `ToolRetryMiddleware`를 사용하여 오류를 관리합니다. 이를 통해 도구 호출이 실패했을 때 적절한 오류 메시지를 모델에 전달하고, 필요시 재시도를 할 수 있습니다[6][7].",Tools > Tool execution | Tools > Handle tool outputs | OUTPUT_PARSING_FAILURE > Troubleshooting | INVALID_TOOL_RESULTS > Troubleshooting | LangChain v1 migration guide > Migrate to create_agent | Prebuilt middleware > Provider-agnostic middleware | Prebuilt middleware > Provider-agnostic middleware | Structured output > Tool calling strategy,,,,
+B055,v0.3,LangChain 패키지를 설치하는 방법은?,"LangChain v0.3 패키지를 설치하려면, Python의 패키지 관리자인 `pip`를 사용하면 됩니다. 다음 명령어를 터미널이나 커맨드 프롬프트에 입력하여 설치할 수 있습니다:
+
+```bash
+pip install langchain==0.3
+```
+
+이 명령어를 실행하면 LangChain v0.3 버전이 설치됩니다. 설치가 완료되면, Python 코드에서 LangChain을 사용할 수 있습니다.",,,,,
+B068,v1.x,모델 출력을 JSON 같은 정해진 형식으로 받으려면 어떻게 해?,"LangChain v1.x에서 모델 출력을 JSON과 같은 정해진 형식으로 받으려면, `OutputParser`를 사용하여 모델의 출력을 원하는 형식으로 변환할 수 있습니다. `OutputParser`는 모델의 출력을 파싱하고, 특정 형식으로 변환하는 데 도움을 줍니다.
+
+다음은 JSON 형식으로 출력을 받기 위한 간단한 예시입니다:
+
+```python
+from langchain import OpenAI
+from langchain.output_parsers import JsonOutputParser
+
+# OpenAI 모델 초기화
+llm = OpenAI(model=""gpt-3.5-turbo"")
+
+# JSON 출력 파서 초기화
+json_output_parser = JsonOutputParser()
+
+# 질문 및 모델 호출
+response = llm(""What are the names of the planets in our solar system?"")
+
+# 모델 출력을 JSON 형식으로 파싱
+parsed_output = json_output_parser.parse(response)
+
+print(parsed_output)
+```
+
+위 코드에서 `JsonOutputParser`를 사용하여 모델의 출력을 JSON 형식으로 변환합니다. 이 방법을 통해 모델의 응답을 쉽게 구조화된 데이터로 사용할 수 있습니다.
+
+추가적으로, 모델의 출력이 JSON 형식으로 올바르게 생성되도록 프롬프트를 설계하는 것도 중요합니다. 예를 들어, 모델에게 JSON 형식으로 응답하도록 명시적으로 요청할 수 있습니다.",,,,,
+B074,v1.x,대화 기록(메모리)을 관리하는 방법은?,"LangChain v1.x 기준
+
+대화 기록(메모리)을 관리하는 방법에는 여러 가지가 있습니다. 주로 사용되는 방법은 다음과 같습니다:
+
+1. **메시지 요약**: 대화가 진행됨에 따라 메시지 기록이 증가합니다. 이전 메시지를 요약하여 대화의 맥락을 유지하면서 압축할 수 있습니다. 예를 들어, `SummarizationMiddleware`를 사용하여 특정 조건에 따라 메시지를 요약할 수 있습니다.
+
+   ```python
+   from langchain.agents import create_agent
+   from langchain.agents.middleware import SummarizationMiddleware
+   from langgraph.checkpoint.memory import InMemorySaver
+
+   agent = create_agent(
+       model,
+       tools=all_tools,
+       state_schema=SupportState,
+       middleware=[
+           apply_step_config,
+           SummarizationMiddleware(
+               model=""gpt-5.4-mini"",
+               trigger=(""tokens"", 4000),
+               keep=(""messages"", 10)
+           )
+       ],
+       checkpointer=InMemorySaver(),
+   )
+   ```
+
+2. **메시지 삭제**: 필요 없는 메시지를 LangGraph 상태에서 영구적으로 삭제하여 대화 기록을 관리할 수 있습니다.
+
+3. **메시지 트리밍**: 대화가 길어질 경우, LLM의 컨텍스트 창을 초과하지 않도록 첫 번째 또는 마지막 N개의 메시지를 제거할 수 있습니다.
+
+4. **사용자 정의 전략**: 메시지 필터링 등 사용자 정의 전략을 통해 대화 기록을 관리할 수 있습니다.
+
+이러한 방법들을 통해 대화의 맥락을 유지하면서도 LLM의 컨텍스트 창을 초과하지 않도록 할 수 있습니다 [3][4][6].",Memory overview > Short-term memory | Memory overview > Long-term memory | Build customer support with handoffs > 8. Manage message history | Short-term memory > Common patterns | Memory overview | Short-term memory > Overview | Memory overview > Short-term memory | Memory overview,,,,
+B091,v1.x,도구 실행 중 오류가 나면 어떻게 처리해?,"LangChain v1.x에서 도구 실행 중 오류가 발생하면, 일반적으로 다음과 같은 방법으로 오류를 처리할 수 있습니다.
+
+1. **예외 처리**: Python의 `try-except` 블록을 사용하여 오류를 잡고 처리할 수 있습니다. 예를 들어:
+
+   ```python
+   from langchain.tools import Tool
+
+   tool = Tool(...)
+
+   try:
+       result = tool.run(...)
+   except Exception as e:
+       print(f""오류 발생: {e}"")
+   ```
+
+2. **로그 기록**: 오류가 발생했을 때, 로그를 기록하여 문제를 추적할 수 있습니다. Python의 `logging` 모듈을 사용할 수 있습니다.
+
+   ```python
+   import logging
+
+   logging.basicConfig(level=logging.ERROR)
+
+   try:
+       result = tool.run(...)
+   except Exception as e:
+       logging.error(f""도구 실행 중 오류 발생: {e}"")
+   ```
+
+3. **오류 메시지 분석**: 발생한 오류 메시지를 분석하여 문제의 원인을 파악하고, 필요한 경우 적절한 조치를 취합니다. 예를 들어, API 호출 시 인증 오류가 발생할 수 있으므로, API 키나 설정을 확인해야 할 수 있습니다.
+
+4. **재시도 로직**: 일시적인 오류가 발생할 경우, 재시도 로직을 구현하여 문제를 해결할 수 있습니다. 예를 들어:
+
+   ```python
+   import time
+
+   max_retries = 3
+   for attempt in range(max_retries):
+       try:
+           result = tool.run(...)
+           break  # 성공적으로 실행되면 루프 종료
+       except Exception as e:
+           print(f""시도 {attempt + 1} 실패: {e}"")
+           time.sleep(2)  # 잠시 대기 후 재시도
+   ```
+
+이러한 방법들을 통해 LangChain에서 도구 실행 중 발생하는 오류를 효과적으로 처리할 수 있습니다.",,,,,
+B092,v1.x,모델 출력을 JSON 같은 정해진 형식으로 받으려면 어떻게 해?,"LangChain에서 모델 출력을 JSON과 같은 정해진 형식으로 받으려면, `OutputParser`를 사용하여 출력을 원하는 형식으로 변환할 수 있습니다. `OutputParser`는 모델의 출력을 파싱하고, 특정 형식으로 변환하는 데 도움을 줍니다.
+
+다음은 JSON 형식으로 출력을 받기 위한 간단한 예시입니다:
+
+```python
+from langchain import LLMChain
+from langchain.prompts import PromptTemplate
+from langchain.output_parsers import JsonOutputParser
+
+# JSON 형식으로 변환할 OutputParser 정의
+json_output_parser = JsonOutputParser()
+
+# 프롬프트 템플릿 정의
+prompt_template = PromptTemplate(
+    input_variables=[""input""],
+    template=""Please provide a JSON response for the following input: {input}""
+)
+
+# LLMChain 생성
+llm_chain = LLMChain(
+    llm=your_llm,  # 사용할 LLM을 여기에 지정
+    prompt=prompt_template,
+    output_parser=json_output_parser
+)
+
+# 모델 호출
+response = llm_chain.run(input=""Your input here"")
+print(response)  # JSON 형식의 출력
+```
+
+위 코드에서 `JsonOutputParser`를 사용하여 모델의 출력을 JSON 형식으로 변환합니다. `PromptTemplate`을 통해 모델에 전달할 입력을 정의하고, `LLMChain`을 통해 모델을 호출합니다. 
+
+이렇게 하면 모델의 출력이 JSON 형식으로 반환됩니다.",,,,,
+B093,v1.x,도구(tool)를 정의하는 방법은?,"LangChain에서 도구(tool)를 정의하는 방법은 `Tool` 클래스를 사용하는 것입니다. 도구는 특정 작업을 수행하는 기능을 가진 객체로, 주로 API 호출이나 특정 기능을 수행하는 함수 등을 포함합니다.
+
+도구를 정의하는 기본적인 방법은 다음과 같습니다:
+
+1. **Tool 클래스 임포트**: 먼저 `Tool` 클래스를 임포트합니다.
+2. **도구 정의**: `Tool` 객체를 생성하고, 이름, 설명, 실행할 함수를 지정합니다.
+
+다음은 도구를 정의하는 간단한 예시입니다:
+
+```python
+from langchain.tools import Tool
+
+def my_tool_function(input_text):
+    return f""Processed: {input_text}""
+
+my_tool = Tool(
+    name=""MyTool"",
+    description=""This tool processes input text."",
+    func=my_tool_function
+)
+```
+
+위의 예시에서 `my_tool_function`은 입력된 텍스트를 처리하는 함수입니다. `my_tool`은 이 함수를 사용하는 도구로 정의되었습니다.
+
+이렇게 정의된 도구는 LangChain의 다양한 기능에서 사용할 수 있습니다.",,,,,
+B141,v1.x,로컬에서 실행하는 모델을 연결하는 방법은?,"LangChain v1.x 기준
+
+로컬에서 실행하는 모델을 연결하려면 `HuggingFaceEndpoint`를 사용하여 모델을 설정할 수 있습니다. 아래는 로컬 모델을 연결하는 기본적인 코드 예시입니다.
+
+```python
+import os
+from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+
+os.environ[""HUGGINGFACEHUB_API_TOKEN""] = ""hf_...""
+
+llm = HuggingFaceEndpoint(
+    repo_id=""microsoft/Phi-3-mini-4k-instruct"",
+    temperature=0.7,
+    max_length=1024,
+)
+model = ChatHuggingFace(llm=llm)
+```
+
+위 코드에서 `repo_id`는 로컬에서 실행할 모델의 ID로 변경해야 합니다. 이 설정을 통해 로컬 모델과 연결할 수 있습니다 [2].",Custom middleware > Create middleware | Models > Basic usage | Build a personal assistant with subagents > Overview | Build customer support with handoffs | Build a multi-source knowledge base with routing > Overview | Build a SQL assistant with on-demand skills > How it works | Build a SQL agent > Build your SQL agent | Agents,,,,
+B150,v1.x,모델이 호출되기 전후에 로깅 같은 사용자 정의 로직을 끼워 넣는 방법은?,"LangChain에서 모델 호출 전후에 로깅과 같은 사용자 정의 로직을 추가하려면, `Callback`을 사용할 수 있습니다. `Callback`은 모델 호출의 다양한 단계에서 특정 작업을 수행할 수 있도록 해줍니다.
+
+다음은 `Callback`을 사용하여 모델 호출 전후에 로깅을 추가하는 예시입니다.
+
+```python
+from langchain.callbacks import BaseCallbackHandler
+
+class CustomLogger(BaseCallbackHandler):
+    def on_model_start(self, model_name: str, **kwargs):
+        print(f""모델 호출 시작: {model_name}"")
+
+    def on_model_end(self, model_name: str, response: str, **kwargs):
+        print(f""모델 호출 종료: {model_name}, 응답: {response}"")
+
+# 사용 예시
+from langchain.llms import OpenAI
+
+# CustomLogger 인스턴스 생성
+logger = CustomLogger()
+
+# 모델 인스턴스 생성 시 callback 추가
+llm = OpenAI(callbacks=[logger])
+
+# 모델 호출
+response = llm(""안녕하세요, 오늘 날씨는 어떤가요?"")
+```
+
+위 코드에서 `CustomLogger` 클래스는 `BaseCallbackHandler`를 상속받아 모델 호출 시작과 종료 시에 로깅을 수행합니다. `on_model_start` 메서드는 모델 호출이 시작될 때 호출되고, `on_model_end` 메서드는 모델 호출이 끝날 때 호출됩니다.
+
+이렇게 하면 모델 호출 전후에 원하는 로직을 쉽게 추가할 수 있습니다.",,,,,
+B152,v1.x,실행 중에 상황에 따라 사용할 모델을 바꾸는 방법은?,"LangChain v1.x 기준
+
+실행 중에 상황에 따라 사용할 모델을 바꾸려면 Runtime Context를 활용할 수 있습니다. 이를 통해 비용 한도나 환경에 따라 모델을 선택할 수 있습니다. 예를 들어, 대화의 길이에 따라 다른 모델을 사용할 수 있습니다 [1][2]. 
+
+또한, 여러 모델을 동적으로 전환할 수 있는 기능도 제공되며, 이를 통해 다양한 작업에 적합한 모델을 선택할 수 있습니다 [3][4].",Context engineering in agents > Model context | Context engineering in agents > Model context | Providers and models > Routers and proxies | Models,,,,
+B153,v0.3,도구를 실행하기 전에 사람 승인을 받으려면 어떻게 해?,"LangChain v0.3 기준
+
+도구를 실행하기 전에 사람 승인을 받으려면 ""Human-in-the-loop"" 기능을 사용할 수 있습니다. 이 기능을 통해 도구, 체인 또는 에이전트에 사람의 승인을 추가할 수 있습니다. 승인 요청이 거부되면 해당 단계에서 예외가 발생하여 나머지 체인의 실행이 중단됩니다[2][3].",How to create tools > Creating tools from Runnables | How to do query validation as part of SQL question-answering > Human-in-the-loop | How to add a human-in-the-loop for tools > Adding human approval,,,,
+B160,v0.3,모델에 보낼 프롬프트를 구성하는 방법은?,"LangChain v0.3 기준
+
+모델에 보낼 프롬프트를 구성하는 방법은 `ChatPromptTemplate`을 사용하는 것입니다. 이 템플릿은 메시지의 형식을 정의하여 모델이 이해할 수 있도록 합니다. 예를 들어, 다음과 같이 프롬프트를 구성할 수 있습니다:
+
+```python
+from langchain_core.prompts import ChatPromptTemplate
+
+prompt = ChatPromptTemplate.from_messages(
+    [
+        (""system"", ""Write out the following equation using algebraic symbols then solve it. Use the format\n\nEQUATION:...\nSOLUTION:...\n\n""),
+        (""human"", ""{equation_statement}""),
+    ]
+)
+```
+
+이렇게 구성된 프롬프트는 모델이 특정 형식으로 응답하도록 유도합니다. [7]",How to add ad-hoc tool calling capability to LLMs and Chat Models | Tokens > How tokens work in language models | How to get a RAG application to add citations > Direct prompting | How to init any model in one line > Creating a configurable model | How to return structured data from a model > The .with_structured_output() method | How to use tools in a chain | How to add default invocation args to a Runnable > Binding stop sequences | Tools,,,,
