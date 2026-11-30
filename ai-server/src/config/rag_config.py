@@ -156,6 +156,18 @@ def load_rewrite_model_config(config_dir: Path = CONFIG_DIR) -> RewriteModelConf
     return RewriteModelConfig.model_validate(_load(config_dir, "models.yaml")["rewrite"])
 
 
+class MockLlmConfig(BaseModel):
+    """`configs/models.yaml` `mock` — E6 mock LLM 고정 토큰 (정책서 §5.7)."""
+
+    tokens: int = Field(default=200, gt=0)
+    interval_ms: int = Field(default=20, ge=0)
+
+
+@lru_cache
+def load_mock_llm_config(config_dir: Path = CONFIG_DIR) -> MockLlmConfig:
+    return MockLlmConfig.model_validate(_load(config_dir, "models.yaml").get("mock") or {})
+
+
 @lru_cache
 def load_query_expansion_model_config(config_dir: Path = CONFIG_DIR) -> RewriteModelConfig:
     """`configs/models.yaml` `query_expansion` — 재작성과 같은 형식(모델·3초·재시도 없음)."""

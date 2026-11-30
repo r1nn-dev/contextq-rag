@@ -19,6 +19,7 @@ from src.config.rag_config import (
     RagConfig,
     load_compare_model_config,
     load_llm_config,
+    load_mock_llm_config,
     load_query_expansion_model_config,
     load_rag_config,
     load_rewrite_model_config,
@@ -29,8 +30,9 @@ from src.pipeline.compare import ComparePipeline
 from src.pipeline.compare_generator import OpenAICompareGenerator
 from src.pipeline.expansion import ExpandingSearcher, OpenAIQueryExpander
 from src.pipeline.generator import OpenAIAnswerGenerator
+from src.pipeline.mock_generator import MockAnswerGenerator
 from src.pipeline.rewriter import OpenAIQueryRewriter
-from src.pipeline.single import Searcher, SingleModePipeline
+from src.pipeline.single import Generator, Searcher, SingleModePipeline
 from src.retrieval.embedding import OpenAIQueryEmbedder
 from src.retrieval.pairs import ComparePairCatalog, PairSource
 from src.retrieval.pointers import PointerCache
@@ -92,8 +94,13 @@ def build_services(settings: Settings, index: IndexServices) -> ChatServices:
                 config.query_expansion,
             ),
         )
-    generator = OpenAIAnswerGenerator(
-        settings.openai_api_key, load_llm_config(), model_override=settings.llm_model
+    # E6 부하 테스트: 검색은 실제로, 생성만 고정 토큰으로 (정책서 §5.7, local·loadtest 전용)
+    generator: Generator = (
+        MockAnswerGenerator(load_mock_llm_config())
+        if settings.llm_mock
+        else OpenAIAnswerGenerator(
+            settings.openai_api_key, load_llm_config(), model_override=settings.llm_model
+        )
     )
     rewriter = OpenAIQueryRewriter(
         settings.openai_api_key, load_rewrite_model_config(), config.rewrite
