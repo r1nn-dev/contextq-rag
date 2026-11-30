@@ -35,6 +35,9 @@ function freshToken(state: unknown): number {
 
 const COMPARE_SUGGESTIONS = ['invoke() 사용법', '메모리 구성 방법', 'Retriever 설정']
 
+/** Follow new text only while the reader is this close to the bottom (px). */
+const FOLLOW_THRESHOLD = 80
+
 function labelOf(sources: Source[], key: string | null | undefined): string {
   return findSource(sources, key)?.versionLabel ?? key ?? ''
 }
@@ -86,6 +89,8 @@ export function ChatPage(): JSX.Element {
   const [readOnly, setReadOnly] = useState(false)
   const [continuing, setContinuing] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
+  // true while the reader is at the bottom; scrolling up to read stops the auto-follow
+  const followRef = useRef(true)
 
   const { turns, conversationId, busy, ask, stop, reset } = useSseQuery({
     onMeta: () => {
@@ -173,8 +178,13 @@ export function ChatPage(): JSX.Element {
 
   useEffect(() => {
     const el = listRef.current
-    if (el !== null) el.scrollTop = el.scrollHeight
+    if (el !== null && followRef.current) el.scrollTop = el.scrollHeight
   }, [turns])
+
+  const onScroll = useCallback(() => {
+    const el = listRef.current
+    if (el !== null) followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_THRESHOLD
+  }, [])
 
   // mode and version are fixed once the conversation starts (INV-10)
   const comparePair = comparePairs.find((p) => p.compareEnabled) ?? null
@@ -218,6 +228,8 @@ export function ChatPage(): JSX.Element {
       setDraft('')
       setFocusKey(null)
       setActiveRank(null)
+      // a new question always brings the view back to the bottom
+      followRef.current = true
       if (isCompare) {
         if (keyA === null || keyB === null) return
         void ask(question, { mode: 'COMPARE', sourceKey: null, sourceKeyA: keyA, sourceKeyB: keyB })
@@ -276,12 +288,12 @@ export function ChatPage(): JSX.Element {
   const placeholder = exhausted
     ? `게스트 질문 ${guest.limit}회를 모두 사용했습니다. 로그인하면 계속 질문할 수 있습니다.`
     : isCompare && turns.length === 0
-      ? `${labelA}·${labelB} 모두에 질문합니다… (Ctrl+Enter)`
+      ? `${labelA}·${labelB} 문서에 함께 물을 질문을 입력하세요`
       : turns.length === 0
-        ? `${framework}에 대해 무엇이든 질문하세요… (Ctrl+Enter로 전송)`
+        ? `${framework} 공식 문서에 대해 질문하세요`
         : lastNoContext
-          ? '다시 질문해보세요…'
-          : '추가 질문을 입력하세요… (Ctrl+Enter)'
+          ? '질문을 바꿔 다시 입력하세요'
+          : '이어서 질문하세요'
   const showPanel = panelSources.length > 0
   const versionLabel = isCompare ? `${labelA} · ${labelB}` : (source?.versionLabel ?? '')
   const modeTags = isCompare ? (
@@ -374,7 +386,7 @@ export function ChatPage(): JSX.Element {
   if (readOnly) {
     footer = (
       <div className="chat-actions">
-        <span className="muted">읽기 전용 대화입니다. 메시지 한도에 도달했거나 더 이상 질문할 수 없는 버전입니다.</span>
+        <span className="muted">읽기 전용 대화입니다. 메시지가 100개에 도달했거나 더 이상 질문할 수 없는 버전입니다.</span>
         <button type="button" className="btn btn-primary" onClick={startNew}>
           새 대화
         </button>
@@ -395,13 +407,7 @@ export function ChatPage(): JSX.Element {
     footer = (
       <Composer
         placeholder={placeholder}
-        hint={
-          isCompare
-            ? `${labelA} ↔ ${labelB} 비교 · Ctrl+Enter로 전송`
-            : source !== null
-              ? `${source.versionLabel} — ${source.displayName} 공식 문서 검색 · Ctrl+Enter로 전송`
-              : null
-        }
+        hint="Ctrl+Enter로 보내기 · Enter는 줄바꿈"
         disabled={busy}
         value={draft}
         onChange={setDraft}
@@ -419,24 +425,18 @@ export function ChatPage(): JSX.Element {
         {isGuest && (
           <div className="banner banner-warn">
             <Icon name="info" size={15} />
-            게스트 모드 · 질문 {guest.limit}회 중 {guest.used}회 사용 · 비교 모드 비활성
+            게스트로 이용 중입니다. 대화 이력 저장과 비교 모드는 로그인한 뒤 쓸 수 있습니다.
           </div>
         )}
         {header}
-        {isCompare && turns.length === 0 && (
-          <div className="banner banner-info">
-            <Icon name="info" size={15} />
-            동일한 질문을 {labelA}·{labelB} 양쪽에 동시에 질문합니다. 나란히 비교할 수 있습니다.
-          </div>
-        )}
 
-        <div className="chat-scroll" ref={listRef}>
+        <div className="chat-scroll" ref={listRef} onScroll={onScroll}>
           {turns.length === 0 && isCompare ? (
             <div className="center-fill">
               <Icon name="scale" size={28} className="state-icon" />
-              <h2>버전 간 차이를 비교해보세요</h2>
+              <h2>두 버전의 답을 나란히 봅니다</h2>
               <p className="muted">
-                마이그레이션 작업 시 동일 API의 {labelA} · {labelB} 사용법을 한눈에 비교할 수 있습니다.
+                같은 질문을 {labelA}·{labelB} 문서에 함께 묻고, 달라진 점을 표로 정리합니다.
               </p>
               <div className="suggestions">
                 {COMPARE_SUGGESTIONS.map((q) => (
@@ -465,9 +465,9 @@ export function ChatPage(): JSX.Element {
           ) : turns.length === 0 ? (
             <div className="center-fill">
               <Icon name="chat" size={28} className="state-icon" />
-              <h2>{framework}에 대해 질문해보세요</h2>
+              <h2>{source?.displayName ?? framework} 문서에 질문하세요</h2>
               <p className="muted">
-                {source?.versionLabel} 문서를 기반으로 답변합니다
+                이 버전의 공식 문서에서 찾은 내용으로만 답합니다
                 {source !== null && (
                   <span className="faint">
                     {' '}

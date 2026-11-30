@@ -76,7 +76,7 @@ export function Sidebar({ children }: { children?: ReactNode }): JSX.Element {
           <>
             <div className="sidebar-section-label">게스트 세션</div>
             <GuestQuotaCard />
-            <p className="sidebar-note">로그인하면 무제한으로 이용할 수 있습니다.</p>
+            <p className="sidebar-note">로그인하면 하루 100회까지 질문하고, 대화 이력과 비교 모드를 쓸 수 있습니다.</p>
             <div className="sidebar-note">
               <Link to="/login" className="btn btn-primary btn-sm btn-block">
                 로그인 / 회원가입
