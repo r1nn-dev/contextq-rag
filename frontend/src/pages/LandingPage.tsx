@@ -2,14 +2,14 @@ import { Link } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { frameworkName, useSources, versionTone } from '@/hooks/useSources'
-import '@/styles/chat.css'
 import '@/styles/landing.css'
 
-// Plain descriptions of what the service does (design.md §6: no hype, no emoji, Korean labels).
+// Home page (docs/ui/design.md §4.4): description first, sections are data so new features
+// can be added as rows without changing the layout.
 const FEATURES = [
   {
     title: '버전별 문서 분리',
-    body: '버전마다 공식 문서를 따로 색인합니다. 질문한 버전의 문서에서만 검색하므로 다른 버전의 API가 답에 섞이지 않습니다.',
+    body: '버전마다 공식 문서를 따로 색인합니다. 질문한 버전의 문서에서만 찾으므로 다른 버전의 API가 답에 섞이지 않습니다.',
   },
   {
     title: '출처 먼저 표시',
@@ -25,16 +25,23 @@ const FEATURES = [
   },
 ] as const
 
+// "same question, answer per version": one line of code and one source per version,
+// in catalog order (older first). Version names come from the catalog (UI-01).
+const SAMPLE_QUESTION = '체인은 어떻게 실행해?'
+const SAMPLE_ANSWERS = [
+  { code: 'chain.run("질문")', source: 'Chains › LLMChain' },
+  { code: 'chain.invoke({"input": "질문"})', source: 'Runnable 인터페이스 › invoke' },
+] as const
+
 export function LandingPage(): JSX.Element {
   const { sources } = useSources()
   const framework = frameworkName(sources) ?? '기술'
   const labels = sources.map((s) => s.versionLabel).join(' · ')
-  const demo = sources.length > 0 ? sources[sources.length - 1] : null
 
   return (
     <div className="landing">
       <nav className="landing-nav">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" aria-label="ContextQ-RAG 홈">
           <Logo />
         </Link>
         <span className="spacer" />
@@ -51,9 +58,9 @@ export function LandingPage(): JSX.Element {
       </nav>
 
       <section className="hero">
-        <div>
+        <div className="hero-copy">
           <div className="hero-label">
-            {framework} {labels !== '' ? labels : ''} 공식 문서 Q&amp;A
+            {framework} {labels} 공식 문서 Q&amp;A
           </div>
           <h1>질문한 버전의 공식 문서로만 답합니다</h1>
           <p className="hero-lead">
@@ -71,30 +78,25 @@ export function LandingPage(): JSX.Element {
           <p className="hero-note">로그인하지 않아도 5회까지 질문할 수 있습니다.</p>
         </div>
 
-        {/* a static example in the same form as the chat screen (design.md §6-5) */}
-        <figure className="sample" aria-label="답변 예시">
-          <div className="sample-head">
-            {demo !== null && <span className={`tag ${versionTone(sources, demo.sourceKey)}`}>{demo.versionLabel}</span>}
-            <span className="tag tag-plain">단일 모드</span>
+        <figure className="sample" aria-label="같은 질문, 버전별 답 예시">
+          <figcaption className="sample-title">같은 질문, 버전별 답</figcaption>
+          <div className="sample-question">{SAMPLE_QUESTION}</div>
+          <div className="sample-rows">
+            {SAMPLE_ANSWERS.map((answer, i) => {
+              const source = sources[i]
+              return (
+                <div key={answer.code} className="sample-row">
+                  <span className={`tag ${versionTone(sources, source?.sourceKey)}`}>
+                    {source?.versionLabel ?? '…'}
+                  </span>
+                  <div className="sample-answer">
+                    <code>{answer.code}</code>
+                    <span className="sample-source">출처 · {answer.source}</span>
+                  </div>
+                </div>
+              )
+            })}
           </div>
-          <div className="sample-body">
-            <div className="user-bubble">run()과 invoke()의 차이가 뭐야?</div>
-            <div className="sample-answer">
-              <p>
-                invoke()는 체인과 모델에 공통인 실행 메서드입니다<sup className="cite">[1]</sup>. run()은 이전 체인
-                방식의 메서드이고, 새 코드에서는 invoke()를 씁니다<sup className="cite">[2]</sup>.
-              </p>
-            </div>
-            <ol className="sample-sources">
-              <li>
-                <span className="source-rank">[1]</span> Runnable 인터페이스 — invoke
-              </li>
-              <li>
-                <span className="source-rank">[2]</span> 마이그레이션 가이드 — run()에서 invoke()로
-              </li>
-            </ol>
-          </div>
-          <figcaption className="faint">예시 화면</figcaption>
         </figure>
       </section>
 
@@ -113,6 +115,13 @@ export function LandingPage(): JSX.Element {
           ))}
         </ol>
       </section>
+
+      <footer className="landing-footer">
+        <Logo size={22} />
+        <span className="faint">
+          {framework} {labels} 공식 문서를 근거로 답하는 Q&amp;A
+        </span>
+      </footer>
     </div>
   )
 }
