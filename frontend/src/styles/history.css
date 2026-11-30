@@ -9,14 +9,14 @@
 .search-input {
   width: 200px;
   padding: 6px 12px;
-  border-radius: var(--r);
+  border-radius: var(--r-sm);
   border: 1px solid var(--border-2);
   background: var(--surface);
   font-size: 13px;
 }
 .search-input:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--label);
 }
 
 .history-body {
@@ -39,7 +39,8 @@
 }
 .history-card:hover {
   color: var(--text);
-  border-color: rgba(91, 108, 247, 0.5);
+  border-color: var(--label);
+  text-decoration: none;
 }
 .history-title {
   font-weight: 600;

@@ -249,7 +249,7 @@ export function ChatPage(): JSX.Element {
   if (loadError !== null) {
     return (
       <div className="center-fill">
-        <div className="emoji">⚠️</div>
+        <Icon name="alert" size={28} className="state-icon" />
         <h2>대화를 불러오지 못했습니다</h2>
         <p className="muted">{loadError}</p>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate('/history')}>
@@ -261,7 +261,7 @@ export function ChatPage(): JSX.Element {
   if (status === 'error' || sources.length === 0) {
     return (
       <div className="center-fill">
-        <div className="emoji">⚠️</div>
+        <Icon name="alert" size={28} className="state-icon" />
         <h2>질문할 수 있는 버전이 없습니다</h2>
         <p className="muted">{errorMessage ?? '활성화된 문서 인덱스가 없습니다. 잠시 후 다시 시도해주세요.'}</p>
         <button type="button" className="btn btn-outline btn-sm" onClick={reload}>
@@ -433,7 +433,7 @@ export function ChatPage(): JSX.Element {
         <div className="chat-scroll" ref={listRef}>
           {turns.length === 0 && isCompare ? (
             <div className="center-fill">
-              <div className="emoji">⚖️</div>
+              <Icon name="scale" size={28} className="state-icon" />
               <h2>버전 간 차이를 비교해보세요</h2>
               <p className="muted">
                 마이그레이션 작업 시 동일 API의 {labelA} · {labelB} 사용법을 한눈에 비교할 수 있습니다.
@@ -464,7 +464,7 @@ export function ChatPage(): JSX.Element {
             />
           ) : turns.length === 0 ? (
             <div className="center-fill">
-              <div className="emoji">💬</div>
+              <Icon name="chat" size={28} className="state-icon" />
               <h2>{framework}에 대해 질문해보세요</h2>
               <p className="muted">
                 {source?.versionLabel} 문서를 기반으로 답변합니다
