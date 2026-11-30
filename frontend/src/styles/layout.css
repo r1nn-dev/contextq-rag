@@ -134,22 +134,44 @@
   color: var(--text-2);
 }
 
-/* guest usage (screenshot 03): a sentence and a thin bar, no dots (design.md §6-10) */
-.guest-card {
-  margin: 0 16px 12px;
-  padding: 12px 14px;
-  border-radius: var(--r);
-  border: 1px solid var(--border-2);
-  background: var(--surface);
-}
-.guest-card-title {
+/* guest hint and footer (design.md §4.2): login and remaining questions in one place */
+.sidebar-hint {
+  display: flex;
+  gap: 8px;
+  margin: 0 16px;
   font-size: 13px;
-  font-weight: 600;
+  color: var(--text-2);
+  line-height: 1.5;
 }
-.guest-card-count {
+.sidebar-hint svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+.sidebar-hint a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.guest-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+.guest-usage {
+  display: flex;
+  justify-content: space-between;
   font-size: 13px;
   color: var(--text-2);
 }
+.guest-usage-count {
+  font-weight: 600;
+  color: var(--text);
+}
+.guest-footer .quota-bar {
+  margin-top: 0;
+}
+
 .quota-bar {
   display: block;
   width: 100%;

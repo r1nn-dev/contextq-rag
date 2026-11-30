@@ -6,15 +6,21 @@ import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useAuth } from '@/hooks/useAuth'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
 
-export function GuestQuotaCard(): JSX.Element {
+/** Guest footer (design.md §4.2): remaining questions in one line and the login button. */
+export function GuestFooter(): JSX.Element {
   const { used, limit } = useGuestUsage()
   return (
-    <div className="guest-card">
-      <div className="guest-card-title">게스트 모드</div>
-      <div className="guest-card-count">
-        질문 {limit}회 중 {used}회 사용
+    <div className="sidebar-footer guest-footer">
+      <div className="guest-usage">
+        <span>게스트 질문</span>
+        <span className="guest-usage-count">
+          {used}/{limit}
+        </span>
       </div>
-      <meter className="quota-bar" min={0} max={limit} value={used} aria-hidden="true" />
+      <meter className="quota-bar" min={0} max={limit} value={used} aria-label={`게스트 질문 ${limit}회 중 ${used}회 사용`} />
+      <Link to="/login" className="btn btn-primary btn-block">
+        로그인
+      </Link>
     </div>
   )
 }
@@ -85,20 +91,16 @@ export function Sidebar({ children, overlay = false, onFold }: SidebarProps): JS
         </button>
 
         {status === 'guest' && (
-          <>
-            <div className="sidebar-section-label">게스트 세션</div>
-            <GuestQuotaCard />
-            <p className="sidebar-note">로그인하면 하루 100회까지 질문하고, 대화 이력과 비교 모드를 쓸 수 있습니다.</p>
-            <div className="sidebar-note">
-              <Link to="/login" className="btn btn-primary btn-sm btn-block">
-                로그인 / 회원가입
-              </Link>
-            </div>
-          </>
+          <p className="sidebar-hint">
+            <Icon name="info" size={14} />
+            <span>
+              대화 이력을 저장하려면 <Link to="/login">로그인</Link>하세요.
+            </span>
+          </p>
         )}
         {status === 'user' && children}
       </div>
-      <UserFooter />
+      {status === 'guest' ? <GuestFooter /> : <UserFooter />}
     </aside>
   )
 }
