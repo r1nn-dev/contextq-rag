@@ -51,6 +51,41 @@
    "run2": 0
   }
  },
+ "auto_by_version": {
+  "L0": {
+   "v0.3 run1": "0/20",
+   "v1.x run1": "10/20",
+   "v0.3 run2": "0/20",
+   "v1.x run2": "11/20"
+  },
+  "L1": {
+   "v0.3 run1": "0/20",
+   "v1.x run1": "11/20",
+   "v0.3 run2": "0/20",
+   "v1.x run2": "11/20"
+  },
+  "R1": {
+   "v0.3 run1": "0/20",
+   "v1.x run1": "0/20",
+   "v0.3 run2": "0/20",
+   "v1.x run2": "0/20"
+  },
+  "R2": {
+   "v0.3 run1": "0/20",
+   "v1.x run1": "0/20",
+   "v0.3 run2": "0/20",
+   "v1.x run2": "0/20"
+  }
+ },
+ "general_llm_identifiers": {
+  "langchain.llms": 14,
+  "LLMChain": 9,
+  "initialize_agent": 2,
+  "AgentExecutor": 2,
+  "RetrievalQA": 2,
+  "ConversationBufferMemory": 2,
+  "ConversationChain": 1
+ },
  "kappa": {
   "sample": 20,
   "filled": 0
