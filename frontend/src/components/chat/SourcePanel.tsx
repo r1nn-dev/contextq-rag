@@ -66,15 +66,37 @@ interface SourcePanelProps {
   sources: PanelSource[]
   streaming: boolean
   activeRank: string | null
+  /** set below 1100px: the panel opens over the page and closes with this */
+  onClose?: () => void
 }
 
-export function SourcePanel({ sources, streaming, activeRank }: SourcePanelProps): JSX.Element {
+export function SourcePanel({ sources, streaming, activeRank, onClose }: SourcePanelProps): JSX.Element {
+  const drawer = onClose !== undefined
+  useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawer, onClose])
+
   return (
-    <aside className="source-panel" aria-label="참고 문서">
+    <aside
+      className={drawer ? 'source-panel drawer' : 'source-panel'}
+      aria-label="참고 문서"
+      role={drawer ? 'dialog' : undefined}
+      aria-modal={drawer ? true : undefined}
+    >
       <header className="source-panel-head">
         <Icon name="file" size={15} />
         <span>참고 문서</span>
         <span className="source-count">{sources.length}</span>
+        {drawer && (
+          <button type="button" className="icon-btn" onClick={onClose} title="닫기" aria-label="참고 문서 닫기">
+            <Icon name="close" size={16} />
+          </button>
+        )}
       </header>
       <div className="source-panel-body">
         {streaming && (

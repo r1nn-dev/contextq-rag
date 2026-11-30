@@ -50,18 +50,30 @@ export function UserFooter(): JSX.Element | null {
   )
 }
 
-/** Signed-in sidebar body; F-3 fills the recent conversation list. */
-export function Sidebar({ children }: { children?: ReactNode }): JSX.Element {
+interface SidebarProps {
+  children?: ReactNode
+  /** true below 1100px, where the sidebar opens over the page */
+  overlay?: boolean
+  onFold?: () => void
+}
+
+/** Sidebar with the new-chat button, guest usage or the recent conversation list. */
+export function Sidebar({ children, overlay = false, onFold }: SidebarProps): JSX.Element {
   const navigate = useNavigate()
   const { status } = useAuth()
 
   return (
-    <aside className="sidebar">
+    <aside className={overlay ? 'sidebar overlay' : 'sidebar'}>
       <div className="sidebar-top">
         <Link to="/" className="sidebar-logo">
           <Logo subtitle="버전별 공식 문서 Q&A" />
         </Link>
         <ThemeToggle />
+        {onFold !== undefined && (
+          <button type="button" className="icon-btn" onClick={onFold} title="사이드바 접기" aria-label="사이드바 접기">
+            <Icon name={overlay ? 'close' : 'sidebar'} size={16} />
+          </button>
+        )}
       </div>
       <div className="sidebar-body">
         <button
