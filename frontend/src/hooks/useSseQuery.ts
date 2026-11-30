@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { streamChat } from '@/api/chat'
 import { ApiError, STREAM_INTERRUPTED } from '@/api/http'
 import type { ChatMode, ChatStreamRequest, HistoryItem } from '@/types/chat'
-import type { DoneEvent, MetaEvent } from '@/types/sse'
+import type { ClientEvent, DoneEvent, MetaEvent } from '@/types/sse'
 
 export type TurnPhase = 'waiting' | 'streaming' | 'done' | 'failed'
 
@@ -42,6 +42,44 @@ export interface SseQueryCallbacks {
 }
 
 let turnSeq = 0
+
+/** Turn after one stream event (api-spec 부록 B: meta → token* → done | error). */
+export function applyEvent(turn: Turn, event: ClientEvent): Turn {
+  switch (event.event) {
+    case 'meta':
+      return { ...turn, phase: 'streaming', meta: event }
+    case 'token':
+      return { ...turn, phase: 'streaming', text: turn.text + event.t }
+    case 'done':
+      // compare mode carries no tokens; the result arrives in done
+      return { ...turn, phase: 'done', done: event }
+    case 'error':
+      return {
+        ...turn,
+        phase: 'failed',
+        error: { code: event.code, message: event.message, partial: event.partial, retryAfterSec: null },
+      }
+  }
+}
+
+/** Turn after the user stops it; a turn that already ended keeps its result. */
+export function cancelTurn(turn: Turn, receivedText: boolean): Turn {
+  if (turn.phase === 'done' || turn.phase === 'failed') return turn
+  return {
+    ...turn,
+    phase: 'failed',
+    error: { code: 'CANCELLED', message: '답변 생성을 중단했습니다.', partial: receivedText, retryAfterSec: null },
+  }
+}
+
+/** Turn after a request-level failure (HTTP error before the stream, or a dropped connection). */
+export function failTurn(turn: Turn, error: ApiError, receivedText: boolean): Turn {
+  return {
+    ...turn,
+    phase: 'failed',
+    error: { code: error.code, message: error.message, partial: receivedText, retryAfterSec: error.retryAfterSec },
+  }
+}
 
 export function useSseQuery(callbacks: SseQueryCallbacks = {}) {
   const [turns, setTurns] = useState<Turn[]>([])
@@ -83,39 +121,13 @@ export function useSseQuery(callbacks: SseQueryCallbacks = {}) {
         await streamChat(
           request,
           (event) => {
-            switch (event.event) {
-              case 'meta':
-                if (event.conversationId !== null) setConversationId(event.conversationId)
-                callbacksRef.current.onMeta?.(event)
-                patch(key, (t) => ({ ...t, phase: 'streaming', meta: event }))
-                break
-              case 'token':
-                receivedText = true
-                patch(key, (t) => ({ ...t, phase: 'streaming', text: t.text + event.t }))
-                break
-              case 'done':
-                terminal = true
-                patch(key, (t) => ({
-                  ...t,
-                  phase: 'done',
-                  done: event,
-                  // compare mode carries no tokens; the result arrives in done
-                }))
-                break
-              case 'error':
-                terminal = true
-                patch(key, (t) => ({
-                  ...t,
-                  phase: 'failed',
-                  error: {
-                    code: event.code,
-                    message: event.message,
-                    partial: event.partial,
-                    retryAfterSec: null,
-                  },
-                }))
-                break
+            if (event.event === 'meta') {
+              if (event.conversationId !== null) setConversationId(event.conversationId)
+              callbacksRef.current.onMeta?.(event)
             }
+            if (event.event === 'token') receivedText = true
+            if (event.event === 'done' || event.event === 'error') terminal = true
+            patch(key, (t) => applyEvent(t, event))
           },
           controller.signal,
         )
@@ -124,15 +136,7 @@ export function useSseQuery(callbacks: SseQueryCallbacks = {}) {
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') {
-          patch(key, (t) =>
-            t.phase === 'done' || t.phase === 'failed'
-              ? t
-              : {
-                  ...t,
-                  phase: 'failed',
-                  error: { code: 'CANCELLED', message: '답변 생성을 중단했습니다.', partial: receivedText, retryAfterSec: null },
-                },
-          )
+          patch(key, (t) => cancelTurn(t, receivedText))
           return
         }
         const apiError =
@@ -140,16 +144,7 @@ export function useSseQuery(callbacks: SseQueryCallbacks = {}) {
             ? err
             : new ApiError(STREAM_INTERRUPTED, '응답을 처리하지 못했습니다.', 0)
         if (!receivedText && apiError.status > 0) callbacksRef.current.onPreStreamError?.(apiError)
-        patch(key, (t) => ({
-          ...t,
-          phase: 'failed',
-          error: {
-            code: apiError.code,
-            message: apiError.message,
-            partial: receivedText,
-            retryAfterSec: apiError.retryAfterSec,
-          },
-        }))
+        patch(key, (t) => failTurn(t, apiError, receivedText))
       } finally {
         if (abortRef.current === controller) abortRef.current = null
         if (!controller.signal.aborted) callbacksRef.current.onFinish?.()
