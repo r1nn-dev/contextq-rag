@@ -54,3 +54,34 @@
 
 - τ: `langchain_v03` 0.29(유지), `langchain_v1x` 0.3687(변경). `ai-server/configs/rag.yaml`·정책서 §5.3·ADR-008 반영.
 - 위 §3 baseline을 R-12-3 이후 항목의 Before로 쓴다(`eval/generalization/decision_rules.md` §4).
+
+## 6. R-12-4 — 검색용 영어 질의 병행 (2026-11-30, #207)
+
+### 6.1 절차
+
+1. 영어 질의 고정: `--expansion-cache eval/results/R12/expansion_cache.json`(79개 질의). LLM 출력은 temperature 0이어도 실행마다 달라, 고정 전 두 측정(`expand-tau-old`·`expand-tau-new`)에서 규칙 τ가 0.6247 → 0.5938로 흔들렸다. 판정에는 고정한 질의만 쓴다.
+2. 후보 선택(eval-v1만): 두 질의 최대 유사도 병합(`cand-max`) vs 영어 질의만(`cand-en_only`). eval-v1 Hit@5 32/40, 규칙 τ 0.5938 / 0.5341로 같다 → 정책서대로 병합(`max`) 유지.
+3. τ: 같은 결과의 eval-v1 점수로 `eval/decision_rules.md` §3 재계산 → `langchain_v03` 0.5938(FPR 1/20, Recall 7/9), `langchain_v1x` 0.5341(1/20, 5/9).
+4. Q-gen 판정 측정 1회(`expand-after`, 병합 + 새 τ).
+
+### 6.2 결과 (Before = §3 baseline)
+
+| 지표 | Before | After | 규칙 §5.1 |
+| --- | --- | --- | --- |
+| Q-gen Hit@5 | 12/24 | 11/24 | ① +1문항 이상 — **미달** |
+| eval-v1 Q-ret Hit@5 | 26/40 | 32/40 (0.80) | ② −1문항 이내 — 통과 |
+| eval-v1 FPR_NC v0.3 / v1.x | 0/20 · 1/20 | 1/20 · 1/20 | ③ ≤ 1/20 — 통과 |
+| eval-v1 Recall_NC v0.3 / v1.x | 4/9 · 5/9 | 7/9 · 5/9 | ③ 낮아지지 않음 — 통과 |
+| Q-gen 범위 안 오차단 | 18/24 | 7/24 | ④ 늘지 않음 — 통과 |
+| Q-gen 범위 밖 거르기 | 9/12 | 8/12 | 참고 |
+| Q-gen Hit@5 v0.3 / v1.x | 6/12 · 6/12 | 7/12 · 4/12 | 참고 |
+
+### 6.3 판정
+
+- **채택하지 않는다.** 규칙 ①(Q-gen Hit@5 +1문항)을 넘지 못했다. 기능은 구현해 두고 `configs/rag.yaml` `query_expansion.enabled: false`로 끈다. 켤 때는 τ도 위 병합 기준값으로 함께 바꿔야 한다.
+- 규칙 밖 관찰(판정에 쓰지 않음): eval-v1 검색 품질은 크게 좋아졌고(Hit@5 0.65 → 0.80, E2 합격선 0.70 통과), Q-gen 오차단도 18 → 7로 줄었다. Q-gen Hit@5는 6문항을 얻고 7문항을 잃어 한 문항 줄었다.
+
+### 6.4 판정 뒤 분석 (조정에 쓰지 않음)
+
+- Hit@5가 바뀐 Q-gen 13문항의 영어 질의에 검색 엔진식 군더더기가 있었다: `site:langchain.readthedocs.io`(4건), "LangChain documentation"(2건), 한글이 남은 질의 1건("vector store 사용법"). 프롬프트(`search_query_en_v1`)가 검색 엔진 질의처럼 쓰게 만든 것으로 본다.
+- 같은 군더더기가 eval-v1 질의에도 있는지는 확인하지 않았다. 프롬프트를 고쳐 다시 판정하면 같은 항목에서 Q-gen을 세 번째로 재게 되어 규칙(§1, 항목마다 Before/After 두 번)에 어긋난다. 개선이 필요하면 별도 항목으로 계획하고 사용자 결정을 받는다.

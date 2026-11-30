@@ -19,6 +19,7 @@ from src.config.rag_config import (
     RagConfig,
     load_compare_model_config,
     load_llm_config,
+    load_query_expansion_model_config,
     load_rag_config,
     load_rewrite_model_config,
 )
@@ -26,9 +27,10 @@ from src.config.settings import Settings
 from src.ingest.store import ChromaVectorStore, VectorStore
 from src.pipeline.compare import ComparePipeline
 from src.pipeline.compare_generator import OpenAICompareGenerator
+from src.pipeline.expansion import ExpandingSearcher, OpenAIQueryExpander
 from src.pipeline.generator import OpenAIAnswerGenerator
 from src.pipeline.rewriter import OpenAIQueryRewriter
-from src.pipeline.single import SingleModePipeline
+from src.pipeline.single import Searcher, SingleModePipeline
 from src.retrieval.embedding import OpenAIQueryEmbedder
 from src.retrieval.pairs import ComparePairCatalog, PairSource
 from src.retrieval.pointers import PointerCache
@@ -79,6 +81,17 @@ def build_services(settings: Settings, index: IndexServices) -> ChatServices:
         pointers,
         OpenAIQueryEmbedder(settings.openai_api_key, load_embedding_config()),
     )
+    # 검색용 영어 질의 병행 (정책서 §5.2) — 켜져 있으면 두 파이프라인 모두 감싼 검색기를 쓴다
+    searcher: Searcher = retriever
+    if config.query_expansion.enabled:
+        searcher = ExpandingSearcher(
+            retriever,
+            OpenAIQueryExpander(
+                settings.openai_api_key,
+                load_query_expansion_model_config(),
+                config.query_expansion,
+            ),
+        )
     generator = OpenAIAnswerGenerator(
         settings.openai_api_key, load_llm_config(), model_override=settings.llm_model
     )
@@ -86,14 +99,14 @@ def build_services(settings: Settings, index: IndexServices) -> ChatServices:
         settings.openai_api_key, load_rewrite_model_config(), config.rewrite
     )
     pipeline = SingleModePipeline(
-        retriever,
+        searcher,
         generator,
         config.retrieval,
         tau_overrides=settings.tau_overrides(),
         rewriter=rewriter,
     )
     compare = ComparePipeline(
-        retriever,
+        searcher,
         OpenAICompareGenerator(
             settings.openai_api_key, load_compare_model_config(), model_override=settings.llm_model
         ),

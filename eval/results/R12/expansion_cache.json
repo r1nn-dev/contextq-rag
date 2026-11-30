@@ -1,0 +1,318 @@
+{
+ "@tool 데코레이터로 도구를 만드는 방법을 알려줘.": [
+  "@tool 데코레이터로 도구를 만드는 방법을 알려줘.",
+  "@tool decorator for creating tools in LangChain"
+ ],
+ "Django ORM에서 ForeignKey 관계를 정의하는 방법은?": [
+  "Django ORM에서 ForeignKey 관계를 정의하는 방법은?",
+  "LangChain ForeignKey relationship definition"
+ ],
+ "FastAPI에서 Depends로 의존성을 주입하는 방법은?": [
+  "FastAPI에서 Depends로 의존성을 주입하는 방법은?",
+  "LangChain FastAPI Depends dependency injection method"
+ ],
+ "ForeignKey란 뭘까?": [
+  "ForeignKey란 뭘까?",
+  "ForeignKey site:langchain.readthedocs.io"
+ ],
+ "LLM 출력을 원하는 형식으로 파싱하려면 출력 파서를 어떻게 써?": [
+  "LLM 출력을 원하는 형식으로 파싱하려면 출력 파서를 어떻게 써?",
+  "how to use output parser to parse LLM output into desired format in LangChain"
+ ],
+ "LangChain v0.3에서 AgentExecutor로 도구를 쓰는 에이전트를 실행하는 방법은?": [
+  "LangChain v0.3에서 AgentExecutor로 도구를 쓰는 에이전트를 실행하는 방법은?",
+  "AgentExecutor tool usage in LangChain documentation"
+ ],
+ "LangChain v0.3에서 BaseCallbackHandler를 상속해 커스텀 콜백 핸들러를 만드는 방법은?": [
+  "LangChain v0.3에서 BaseCallbackHandler를 상속해 커스텀 콜백 핸들러를 만드는 방법은?",
+  "BaseCallbackHandler custom callback handler LangChain documentation"
+ ],
+ "LangChain v0.3에서 ConversationBufferMemory 대신 대화 기록을 관리하려면 어떻게 해?": [
+  "LangChain v0.3에서 ConversationBufferMemory 대신 대화 기록을 관리하려면 어떻게 해?",
+  "how to manage conversation history in LangChain v0.3 without ConversationBufferMemory"
+ ],
+ "LangChain v0.3에서 LLMChain을 쓰던 코드는 어떻게 바꿔야 해?": [
+  "LangChain v0.3에서 LLMChain을 쓰던 코드는 어떻게 바꿔야 해?",
+  "LLMChain migration guide LangChain v0.3 documentation"
+ ],
+ "LangChain v0.3에서 PromptTemplate과 ChatPromptTemplate으로 프롬프트를 만드는 방법은?": [
+  "LangChain v0.3에서 PromptTemplate과 ChatPromptTemplate으로 프롬프트를 만드는 방법은?",
+  "PromptTemplate ChatPromptTemplate 사용법 LangChain v0.3"
+ ],
+ "LangChain v0.3에서 RecursiveCharacterTextSplitter로 긴 텍스트를 나누는 방법은?": [
+  "LangChain v0.3에서 RecursiveCharacterTextSplitter로 긴 텍스트를 나누는 방법은?",
+  "RecursiveCharacterTextSplitter long text splitting LangChain documentation"
+ ],
+ "LangChain v0.3에서 RetrievalQA 체인을 LCEL 방식으로 바꾸는 방법은?": [
+  "LangChain v0.3에서 RetrievalQA 체인을 LCEL 방식으로 바꾸는 방법은?",
+  "RetrievalQA chain LCEL method LangChain documentation"
+ ],
+ "LangChain v0.3에서 RunnableWithMessageHistory로 세션별 대화 기록을 붙이는 방법은?": [
+  "LangChain v0.3에서 RunnableWithMessageHistory로 세션별 대화 기록을 붙이는 방법은?",
+  "RunnableWithMessageHistory session conversation history LangChain documentation"
+ ],
+ "LangChain v0.3에서 astream_events로 체인 중간 단계의 이벤트를 스트리밍하는 방법은?": [
+  "LangChain v0.3에서 astream_events로 체인 중간 단계의 이벤트를 스트리밍하는 방법은?",
+  "astream_events chain streaming intermediate events LangChain documentation"
+ ],
+ "LangChain v0.3에서 with_fallbacks로 모델 호출이 실패하면 다른 모델로 대체하는 방법은?": [
+  "LangChain v0.3에서 with_fallbacks로 모델 호출이 실패하면 다른 모델로 대체하는 방법은?",
+  "LangChain with_fallbacks model call failure alternative model"
+ ],
+ "LangChain v0.3에서 with_structured_output으로 모델 출력을 Pydantic 객체로 받는 방법은?": [
+  "LangChain v0.3에서 with_structured_output으로 모델 출력을 Pydantic 객체로 받는 방법은?",
+  "with_structured_output Pydantic object model output LangChain documentation"
+ ],
+ "LangChain v0.3에서 여러 Runnable을 병렬로 실행하려면 어떻게 해?": [
+  "LangChain v0.3에서 여러 Runnable을 병렬로 실행하려면 어떻게 해?",
+  "LangChain parallel execution of multiple Runnables"
+ ],
+ "LangChain v0.3에서 채팅 모델 응답을 캐시해서 같은 요청의 비용을 줄이는 방법은?": [
+  "LangChain v0.3에서 채팅 모델 응답을 캐시해서 같은 요청의 비용을 줄이는 방법은?",
+  "LangChain caching chat model responses to reduce cost for identical requests"
+ ],
+ "LangChain v0.3에서 채팅 모델에 bind_tools로 도구를 연결하고 tool_calls를 확인하는 방법은?": [
+  "LangChain v0.3에서 채팅 모델에 bind_tools로 도구를 연결하고 tool_calls를 확인하는 방법은?",
+  "bind_tools chat model tool_calls site:langchain.readthedocs.io"
+ ],
+ "LangChain v0.3에서 파이프(|) 연산자로 프롬프트, 모델, 출력 파서를 연결하는 방법은?": [
+  "LangChain v0.3에서 파이프(|) 연산자로 프롬프트, 모델, 출력 파서를 연결하는 방법은?",
+  "how to connect prompt, model, and output parser using pipe (|) operator in LangChain v0.3"
+ ],
+ "LangChain v1.x 에이전트에서 MCP 서버의 도구를 불러와 쓰는 방법은?": [
+  "LangChain v1.x 에이전트에서 MCP 서버의 도구를 불러와 쓰는 방법은?",
+  "LangChain agent tool usage with MCP server"
+ ],
+ "LangChain v1.x 에이전트에서 response_format으로 구조화된 출력을 받는 방법은?": [
+  "LangChain v1.x 에이전트에서 response_format으로 구조화된 출력을 받는 방법은?",
+  "LangChain agent response_format structured output"
+ ],
+ "LangChain v1.x 에이전트의 단기 메모리를 운영 환경에서 Postgres 같은 저장소에 보관하려면?": [
+  "LangChain v1.x 에이전트의 단기 메모리를 운영 환경에서 Postgres 같은 저장소에 보관하려면?",
+  "LangChain agent short-term memory store in Postgres for production environment"
+ ],
+ "LangChain v1.x로 올리면서 기존 체인이나 레거시 retriever 코드는 어디로 옮겨졌어?": [
+  "LangChain v1.x로 올리면서 기존 체인이나 레거시 retriever 코드는 어디로 옮겨졌어?",
+  "LangChain v1.x 기존 체인 레거시 retriever 코드 위치"
+ ],
+ "LangChain v1.x에서 HumanInTheLoopMiddleware로 특정 도구를 실행하기 전에 사람 승인을 받는 방법은?": [
+  "LangChain v1.x에서 HumanInTheLoopMiddleware로 특정 도구를 실행하기 전에 사람 승인을 받는 방법은?",
+  "HumanInTheLoopMiddleware execute tool approval LangChain documentation"
+ ],
+ "LangChain v1.x에서 SummarizationMiddleware 같은 기본 제공 미들웨어는 어떻게 써?": [
+  "LangChain v1.x에서 SummarizationMiddleware 같은 기본 제공 미들웨어는 어떻게 써?",
+  "SummarizationMiddleware usage in LangChain v1.x documentation"
+ ],
+ "LangChain v1.x에서 SystemMessage와 HumanMessage 리스트로 모델에 프롬프트를 전달하는 방법은?": [
+  "LangChain v1.x에서 SystemMessage와 HumanMessage 리스트로 모델에 프롬프트를 전달하는 방법은?",
+  "SystemMessage and HumanMessage list prompt model LangChain v1.x"
+ ],
+ "LangChain v1.x에서 create_agent로 에이전트를 만드는 방법은?": [
+  "LangChain v1.x에서 create_agent로 에이전트를 만드는 방법은?",
+  "create_agent site:langchain.readthedocs.io"
+ ],
+ "LangChain v1.x에서 init_chat_model로 모델을 초기화하는 방법은?": [
+  "LangChain v1.x에서 init_chat_model로 모델을 초기화하는 방법은?",
+  "init_chat_model LangChain documentation"
+ ],
+ "LangChain v1.x에서 대화가 길어질 때 메시지를 잘라내거나 요약하는 방법은?": [
+  "LangChain v1.x에서 대화가 길어질 때 메시지를 잘라내거나 요약하는 방법은?",
+  "how to truncate or summarize messages in LangChain v1.x when conversations become long"
+ ],
+ "LangChain v1.x에서 도구 함수 안에서 런타임 context나 state에 접근하는 방법은?": [
+  "LangChain v1.x에서 도구 함수 안에서 런타임 context나 state에 접근하는 방법은?",
+  "LangChain v1.x tool function access runtime context or state"
+ ],
+ "LangChain v1.x에서 모델 호출 전후에 실행되는 커스텀 미들웨어를 만드는 방법은?": [
+  "LangChain v1.x에서 모델 호출 전후에 실행되는 커스텀 미들웨어를 만드는 방법은?",
+  "creating custom middleware that executes before and after model calls in LangChain v1.x"
+ ],
+ "LangChain v1.x에서 문서를 임베딩해 벡터 스토어에 넣고 retriever로 검색하는 방법은?": [
+  "LangChain v1.x에서 문서를 임베딩해 벡터 스토어에 넣고 retriever로 검색하는 방법은?",
+  "embedding documents into vector store and retrieving with retriever in LangChain v1.x"
+ ],
+ "LangChain v1.x에서 에이전트 실행 중 LLM 토큰을 스트리밍하는 방법은?": [
+  "LangChain v1.x에서 에이전트 실행 중 LLM 토큰을 스트리밍하는 방법은?",
+  "streaming LLM tokens during agent execution in LangChain v1.x"
+ ],
+ "LangChain v1.x에서 에이전트에 커스텀 함수 툴을 정의하고 추가하는 방법을 알려줘.": [
+  "LangChain v1.x에서 에이전트에 커스텀 함수 툴을 정의하고 추가하는 방법을 알려줘.",
+  "how to define and add custom function tool to agent in LangChain v1.x"
+ ],
+ "LangChain 공식 문서 한국어 번역본은 어디서 볼 수 있어?": [
+  "LangChain 공식 문서 한국어 번역본은 어디서 볼 수 있어?",
+  "LangChain official documentation Korean translation location"
+ ],
+ "LangChain 다음 메이저 버전 출시 예정일은 언제야?": [
+  "LangChain 다음 메이저 버전 출시 예정일은 언제야?",
+  "LangChain next major version release date"
+ ],
+ "LangChain 에이전트를 Kubernetes에 Helm 차트로 배포하는 방법은?": [
+  "LangChain 에이전트를 Kubernetes에 Helm 차트로 배포하는 방법은?",
+  "LangChain agent deployment on Kubernetes using Helm chart"
+ ],
+ "LangGraph Functional API에서 @entrypoint와 @task로 워크플로를 정의하는 방법은?": [
+  "LangGraph Functional API에서 @entrypoint와 @task로 워크플로를 정의하는 방법은?",
+  "LangChain LangGraph Functional API @entrypoint @task 워크플로 정의 방법"
+ ],
+ "NumPy 배열에서 특정 행과 열만 잘라내는 방법은?": [
+  "NumPy 배열에서 특정 행과 열만 잘라내는 방법은?",
+  "LangChain document loader for slicing specific rows and columns from NumPy arrays"
+ ],
+ "OpenAI API 요금 언제 올라?": [
+  "OpenAI API 요금 언제 올라?",
+  "OpenAI API pricing increase schedule site:langchain.readthedocs.io"
+ ],
+ "PDF파일 어떻게 불러와?": [
+  "PDF파일 어떻게 불러와?",
+  "document loader for PDF files in LangChain"
+ ],
+ "PyTorch에서 텐서의 shape을 바꾸는 방법은?": [
+  "PyTorch에서 텐서의 shape을 바꾸는 방법은?",
+  "how to change tensor shape in PyTorch"
+ ],
+ "React에서 함수형 컴포넌트를 만드는 방법은?": [
+  "React에서 함수형 컴포넌트를 만드는 방법은?",
+  "LangChain function component creation guide"
+ ],
+ "Retriever가 무엇이고 벡터 스토어와 어떤 관계야?": [
+  "Retriever가 무엇이고 벡터 스토어와 어떤 관계야?",
+  "Retriever와 벡터 스토어의 관계"
+ ],
+ "SystemMessage, HumanMessage, AIMessage는 각각 언제 써?": [
+  "SystemMessage, HumanMessage, AIMessage는 각각 언제 써?",
+  "SystemMessage, HumanMessage, AIMessage usage in LangChain"
+ ],
+ "가상환경 뭘로 만들어?": [
+  "가상환경 뭘로 만들어?",
+  "LangChain virtual environment setup"
+ ],
+ "객체 형태로 데이터 출력 뭐가 필요해?": [
+  "객체 형태로 데이터 출력 뭐가 필요해?",
+  "structured output LangChain"
+ ],
+ "글자 단위로 보낼 땐 뭐가 필요해?": [
+  "글자 단위로 보낼 땐 뭐가 필요해?",
+  "streaming in LangChain"
+ ],
+ "다음 버전 출시일 언제야?": [
+  "다음 버전 출시일 언제야?",
+  "LangChain release schedule"
+ ],
+ "대화기록 어떻게 기억해?": [
+  "대화기록 어떻게 기억해?",
+  "memory in LangChain"
+ ],
+ "도구 실행할때 승인어떻게받아?": [
+  "도구 실행할때 승인어떻게받아?",
+  "how to get approval when executing a tool in LangChain"
+ ],
+ "도구 추가는 어떤 코드 써야해?": [
+  "도구 추가는 어떤 코드 써야해?",
+  "how to add tool in LangChain"
+ ],
+ "도구를 실행하다 에러가 나면 어떻게 처리해?": [
+  "도구를 실행하다 에러가 나면 어떻게 처리해?",
+  "how to handle errors when executing tools in LangChain"
+ ],
+ "리트리버 어떤거야?": [
+  "리트리버 어떤거야?",
+  "retriever LangChain documentation"
+ ],
+ "모델이 JSON으로 응답하게 하려면?": [
+  "모델이 JSON으로 응답하게 하려면?",
+  "how to make a model respond in JSON LangChain"
+ ],
+ "모델이 도구를 호출하도록 연결하는 방법은?": [
+  "모델이 도구를 호출하도록 연결하는 방법은?",
+  "how to connect a model to call a tool in LangChain"
+ ],
+ "문서 쪼개는 법 알려줘": [
+  "문서 쪼개는 법 알려줘",
+  "text splitter documentation LangChain"
+ ],
+ "문서 찾아오는 방법 알려줘": [
+  "문서 찾아오는 방법 알려줘",
+  "document loader LangChain"
+ ],
+ "문서에서 텍스트 추출하려면?": [
+  "문서에서 텍스트 추출하려면?",
+  "document loader text extraction"
+ ],
+ "벡터 저장소는 어떻게 써?": [
+  "벡터 저장소는 어떻게 써?",
+  "vector store 사용법"
+ ],
+ "사람 승인이필요한이유뭐야?": [
+  "사람 승인이필요한이유뭐야?",
+  "human-in-the-loop LangChain"
+ ],
+ "상태 관리할 땐 useState만 써?": [
+  "상태 관리할 땐 useState만 써?",
+  "LangChain 상태 관리 useState 사용법"
+ ],
+ "스트리밍 기능 어떻게 쓰냐?": [
+  "스트리밍 기능 어떻게 쓰냐?",
+  "streaming functionality site:langchain.readthedocs.io"
+ ],
+ "어떻게 에이전트 만들지?": [
+  "어떻게 에이전트 만들지?",
+  "creating an agent site:langchain.readthedocs.io"
+ ],
+ "에이전트가 무엇이고 어떻게 동작하는지 설명해줘.": [
+  "에이전트가 무엇이고 어떻게 동작하는지 설명해줘.",
+  "agent how it works site:langchain.readthedocs.io"
+ ],
+ "에이전트가 이전 대화를 기억하게 하려면 어떻게 해야 해?": [
+  "에이전트가 이전 대화를 기억하게 하려면 어떻게 해야 해?",
+  "how to enable memory for agents in LangChain"
+ ],
+ "에이전트란 뭘까?": [
+  "에이전트란 뭘까?",
+  "agent site:langchain.readthedocs.io"
+ ],
+ "에이전트에 함수 어떻게 붙여?": [
+  "에이전트에 함수 어떻게 붙여?",
+  "how to attach a function to an agent in LangChain"
+ ],
+ "에이전트의 행동 어떻게 확인해?": [
+  "에이전트의 행동 어떻게 확인해?",
+  "agent behavior verification site:langchain.readthedocs.io"
+ ],
+ "온도 설정 어떻게 바꿔?": [
+  "온도 설정 어떻게 바꿔?",
+  "how to change temperature setting LangChain"
+ ],
+ "이미지 같은 멀티모달 입력을 모델에 전달하려면 어떻게 해?": [
+  "이미지 같은 멀티모달 입력을 모델에 전달하려면 어떻게 해?",
+  "how to pass multimodal inputs like images to the model in LangChain"
+ ],
+ "이전 대화는 어디서봐?": [
+  "이전 대화는 어디서봐?",
+  "previous conversation location site:langchain.readthedocs.io"
+ ],
+ "임베딩이 뭐야?": [
+  "임베딩이 뭐야?",
+  "embedding site:langchain.readthedocs.io"
+ ],
+ "채팅 모델 속도 조절 가능해?": [
+  "채팅 모델 속도 조절 가능해?",
+  "chat model speed control site:langchain.readthedocs.io"
+ ],
+ "채팅 모델 응답을 토큰 단위로 스트리밍하려면 어떻게 해?": [
+  "채팅 모델 응답을 토큰 단위로 스트리밍하려면 어떻게 해?",
+  "streaming chat model responses by token"
+ ],
+ "최적의 chunk 크기 뭐야?": [
+  "최적의 chunk 크기 뭐야?",
+  "optimal chunk size LangChain"
+ ],
+ "쿠버네티스로 앱 배포할 때 필요한 설정은?": [
+  "쿠버네티스로 앱 배포할 때 필요한 설정은?",
+  "LangChain app deployment settings with Kubernetes"
+ ],
+ "프롬프트 템플릿이 뭐야?": [
+  "프롬프트 템플릿이 뭐야?",
+  "prompt template LangChain documentation"
+ ]
+}

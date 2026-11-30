@@ -3,7 +3,7 @@
 # 평가 질문셋 eval-v1에서 고른 질문만 쓴다. eval-v1 원본(eval/questions/)은 바꾸지 않고 source_id로 참조한다.
 # 이어서 질문의 둘째 턴은 eval-v1에 없어 새로 썼다(source_id: null).
 # 비교 질문 두 개는 eval-v1 Q-shared 질문의 영어 번역이다. 한국어 원문은 유사도가 낮아(top1 0.33~0.49)
-# 두 버전 요약이 비슷하거나 한쪽 근거가 없었다(R-11-5 한국어 유사도 저하).
+# 두 버전 요약이 비슷하거나 한쪽 근거가 없었다(한국어 질문의 검색 유사도 저하 — 검증 질문셋 측정 `eval/results/R12/analysis.md`).
 #
 # expected는 2026-11-18 로컬 시연 스택(ACTIVE run 6·10, gpt-4o-mini, temperature 0)에서 nginx를 거쳐
 # 실제로 실행해 확인한 값이다. 결과 기록은 eval/demo/README.md.
@@ -96,7 +96,7 @@ excluded:
   - source_id: RET-001
     reason: v1.x 답변 코드에 v0.3 레거시 API(initialize_agent·agent.run)가 섞여 나온 적이 있다(생성 단계 버전 혼입, E3 관찰 대상)
   - source_id: RET-009
-    reason: 한국어 질문이 NO_CONTEXT(LLM_ABSTAIN)로 끝난다(R-11-5)
+    reason: 한국어 질문이 NO_CONTEXT(LLM_ABSTAIN)로 끝난다(한국어 질문의 검색 유사도 저하)
   - source_id: OOS-009
     reason: 근거 부족 대신 "날짜는 문서에 없다"고 인용과 함께 답한다(COMPLETED, 근접 사례)
   - source_id: SHR-001

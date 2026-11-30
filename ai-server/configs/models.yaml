@@ -22,6 +22,13 @@ rewrite:
   timeout_seconds: 3                # 정책서 §2.1 질의 재작성 호출 — 넘으면 원래 질문으로 폴백
   max_retries: 0                    # 폴백이 있으므로 재시도하지 않는다 (3초 예산)
 
+query_expansion:
+  model: "gpt-4o-mini"              # 검색용 영어 질의 (rag-pipeline.md §3.1b, 정책서 §5.2)
+  temperature: 0
+  max_tokens: 120                   # 질의 한 줄 (200자 이하)
+  timeout_seconds: 3                # 넘으면 원래 질의만으로 검색
+  max_retries: 0                    # 폴백이 있으므로 재시도하지 않는다
+
 compare:
   model: "gpt-4o-mini"              # 비교 모드 생성 모델 — LLM_MODEL 환경 변수가 우선 (정책서 §5.6)
   temperature: 0                    # 정책서 §5.6

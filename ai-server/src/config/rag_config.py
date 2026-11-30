@@ -64,11 +64,20 @@ class RewriteConfig(BaseModel):
         return self.history_turns * 2
 
 
+class QueryExpansionConfig(BaseModel):
+    """검색용 영어 질의 병행 (정책서 §5.2, ADR-009 개정 2026-11-30, rag-pipeline.md §3.1b)."""
+
+    enabled: bool = False  # 설정 파일이 켜야 동작 — 평가·테스트 기본값은 꺼짐
+    prompt_version: str = Field(default="search_query_en_v1", min_length=1)
+    max_output_chars: int = Field(default=200, gt=0)
+
+
 class RagConfig(BaseModel):
     retrieval: RetrievalConfig
     generation: GenerationConfig
     stream: StreamConfig
     rewrite: RewriteConfig = Field(default_factory=RewriteConfig)
+    query_expansion: QueryExpansionConfig = Field(default_factory=QueryExpansionConfig)
 
 
 class LlmConfig(BaseModel):
@@ -137,6 +146,12 @@ def load_llm_config(config_dir: Path = CONFIG_DIR) -> LlmConfig:
 @lru_cache
 def load_rewrite_model_config(config_dir: Path = CONFIG_DIR) -> RewriteModelConfig:
     return RewriteModelConfig.model_validate(_load(config_dir, "models.yaml")["rewrite"])
+
+
+@lru_cache
+def load_query_expansion_model_config(config_dir: Path = CONFIG_DIR) -> RewriteModelConfig:
+    """`configs/models.yaml` `query_expansion` — 재작성과 같은 형식(모델·3초·재시도 없음)."""
+    return RewriteModelConfig.model_validate(_load(config_dir, "models.yaml")["query_expansion"])
 
 
 @lru_cache

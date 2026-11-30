@@ -29,6 +29,15 @@ stream:
   # 정책서 §2.1 비교 모드 전체 타임아웃 — 요청~결과 30초, 넘으면 error(UPSTREAM_TIMEOUT)
   compare_max_duration_seconds: 30
 
+query_expansion:
+  # 검색용 영어 질의 병행 (정책서 §5.2, ADR-009 개정, rag-pipeline.md §3.1b)
+  # 2026-11-30 R-12-4: eval-v1 Hit@5 26→32/40, Q-gen 오차단 18→7/24로 좋아졌으나 사전 결정 규칙
+  # (eval/generalization/decision_rules.md §5.1-1, Q-gen Hit@5 +1문항)을 넘지 못해(12→11) 채택하지 않았다.
+  # 켜려면 τ도 병합 유사도 기준값으로 함께 바꿔야 한다(eval/results/R12/analysis.md §6).
+  enabled: false
+  prompt_version: search_query_en_v1
+  max_output_chars: 200
+
 rewrite:
   # 멀티턴 질의 재작성 (ADR-009, 정책서 §5.2) — 이력이 비면 재작성하지 않는다(SKIPPED)
   prompt_version: rewrite_v2      # configs/prompts/{prompt_version}.j2 — v2: 생략 대상·질문 언어 보강
