@@ -7,6 +7,8 @@ export interface AuthState {
   user: Me | null
   /** one-off message shown on the login screen (e.g. reuse detection) */
   notice: string | null
+  /** shown in the app while the start-up session check could not reach the server */
+  warning: string | null
   login: (credentials: Credentials) => Promise<void>
   logout: () => Promise<void>
   clearNotice: () => void
