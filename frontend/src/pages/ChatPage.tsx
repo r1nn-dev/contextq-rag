@@ -437,10 +437,13 @@ export function ChatPage(): JSX.Element {
   return (
     <div className="chat-layout">
       <section className="chat-main">
-        {isGuest && (
+        {/* the count lives in the sidebar footer; the banner only warns near the limit (design.md §4.2) */}
+        {isGuest && guest.limit - guest.used <= 1 && (
           <div className="banner banner-warn">
             <Icon name="info" size={15} />
-            게스트로 이용 중입니다. 대화 이력 저장과 비교 모드는 로그인한 뒤 쓸 수 있습니다.
+            {guest.used >= guest.limit
+              ? `게스트 질문 ${guest.limit}회를 모두 사용했습니다. 로그인하면 계속 질문할 수 있습니다.`
+              : '게스트 질문이 1회 남았습니다. 로그인하면 하루 100회까지 질문할 수 있습니다.'}
           </div>
         )}
         {header}
