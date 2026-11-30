@@ -1,0 +1,136 @@
+# 전체 기능 QA 체크리스트
+
+> 요구사항 ID(기획서 §3)별 정상·경계·오류 경로를 확인한다. 결과는 회차별 파일(`round1.md` …)에 적고, 이 파일에는 확인할 항목과 기대 결과만 둔다. 최종 회귀 점검에서 같은 체크리스트를 다시 실행한다.
+
+## 사용법
+
+- 대상: 로컬 전체 스택(`make up`, nginx `http://localhost`). 모든 요청은 nginx를 거친다.
+- 기대 결과의 근거는 API 명세(오류 코드 §0.4, 레이트 리밋 §0.7, 부록 B SSE)와 정책서(불변식 INV-01~17, 정책값)다. 테스트 계획서의 옛 표현은 기준으로 쓰지 않는다.
+- 확인 방법
+  - `API`: nginx 경유 HTTP 호출로 상태 코드·오류 코드·응답 필드를 본다.
+  - `DB`: PostgreSQL에서 저장 상태를 본다(`docker compose exec postgres psql`).
+  - `화면`: 브라우저에서 1366px·1920px 두 폭으로 본다.
+  - `코드`: 블랙박스로 재현하기 어려운 경로는 코드와 단위 테스트로 확인한다. 결과에 근거 파일을 적는다.
+- 인증 구역은 nginx에서 분당 10회·burst 5라서 인증 항목은 6초 이상 간격을 두고 실행한다.
+- 경계값을 줄여야 하는 항목(`조정`)은 backend를 환경 변수로 다시 띄워 확인하고, 끝나면 원래 값으로 되돌린다.
+  - `JWT_ACCESS_TOKEN_EXPIRY_MINUTES=1`: Access 만료
+  - `DAILY_QUOTA=3`: 일일 한도
+- 판정: `통과` · `결함`(기준 문서대로 동작하지 않음) · `개선`(문서대로지만 고칠 가치가 있음) · `미확인`(실행하지 못함, 사유 기록)
+
+## 1. 인증 (AUTH-01·AUTH-03)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-AUTH-01 | 정상 | 회원가입 | 201, `data.userId` | API §1.1 | API |
+| QA-AUTH-02 | 오류 | 같은 이메일 재가입 | 400 `INVALID_REQUEST`, `field: email` | API §1.1 | API |
+| QA-AUTH-03 | 오류 | 비밀번호 규칙 위반(숫자 없음·7자) | 400 `INVALID_REQUEST`, `details[]`에 `password` | API §1.1 | API |
+| QA-AUTH-04 | 정상 | 로그인 | 200, `expiresIn` 1800, `devdocs_rt` 쿠키(HttpOnly·Secure·SameSite=Strict·Path=/api/v1/auth) | API §1.2 | API |
+| QA-AUTH-05 | 오류 | 틀린 비밀번호 | 401 `AUTH_INVALID_CREDENTIALS` | API §1.2 | API |
+| QA-AUTH-06 | 오류 | 없는 계정 | 401 `AUTH_INVALID_CREDENTIALS`(존재 여부 미노출) | API §1.2 | API |
+| QA-AUTH-07 | 경계 | 15분 내 5회 실패 후 로그인 | 429 `AUTH_LOCKED`, `Retry-After` | API §1.2, 정책서 §2.1 | API |
+| QA-AUTH-08 | 정상 | `/auth/me` | 200, `role: ROLE_USER` | API §1.5 | API |
+| QA-AUTH-09 | 오류 | `/auth/me` 헤더 없음 | 401 `AUTH_TOKEN_MISSING` | API §1.5 | API |
+| QA-AUTH-10 | 오류 | `/auth/me` 서명 위조 토큰 | 401 `AUTH_TOKEN_INVALID` | API §1.5 | API |
+| QA-AUTH-11 | 경계 | `/auth/me` 만료 토큰 | 401 `AUTH_TOKEN_EXPIRED` | API §1.5 | API(조정) |
+| QA-AUTH-12 | 경계 | 보호 API(`/conversations`) 만료 토큰 | 401 `AUTH_TOKEN_EXPIRED` | API §0.4 | API(조정) |
+| QA-AUTH-13 | 정상 | Refresh 회전 | 200, 새 `devdocs_rt`, 새 Access로 `/auth/me` 200 | API §1.3 | API |
+| QA-AUTH-14 | 경계 | 5초 안에 이전 Refresh 재제출 | 409 `AUTH_REFRESH_CONFLICT` | API §1.3 | API |
+| QA-AUTH-15 | 경계 | 5초 지난 뒤 이전 Refresh 재제출 | 401 `AUTH_REFRESH_REUSED`, 쿠키 삭제, 패밀리의 최신 토큰도 401 | API §1.3, INV-15 | API |
+| QA-AUTH-16 | 오류 | 쿠키 없이 Refresh | 401 `AUTH_REFRESH_MISSING` | API §1.3 | API |
+| QA-AUTH-17 | 정상 | 로그아웃 후 Refresh | 로그아웃 200(쿠키 삭제), 이후 Refresh 401 `AUTH_REFRESH_INVALID` | API §1.4 | API |
+| QA-AUTH-18 | 경계 | 쿠키 없이 로그아웃 | 200(멱등) | API §1.4 | API |
+| QA-AUTH-19 | 오류 | 일반 사용자 `/admin/**` | 403 `FORBIDDEN` | API §0.6, AUTH-03 | API |
+| QA-AUTH-20 | 오류 | 비로그인 `/admin/**` | 401 `AUTH_TOKEN_MISSING` | API §0.6 | API |
+| QA-AUTH-21 | 경계 | 인증 구역 레이트 리밋 | 분당 10회·burst 5 초과 시 429 | API §0.7 | API |
+
+## 2. 소스 메타 (UI-01)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-SRC-01 | 정상 | `/sources` 비로그인 | 200, 두 소스 ACTIVE, `commitSha`·`ingestedAt`, `comparePairs` | API §2.1 | API |
+
+## 3. 단일 모드 채팅 (RAG-04~08)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-CHAT-01 | 정상 | 로그인 사용자 v0.3 질문 | `meta` 1회 → `token`+ → `done` 1회, `COMPLETED`, 출처 `permalink`에 커밋 SHA | INV-05·06, 부록 B | API |
+| QA-CHAT-02 | 정상 | v1.x 질문 | 출처가 모두 v1.x 경로, 스냅샷이 v1.x ACTIVE run | INV-02·13 | API·DB |
+| QA-CHAT-03 | 정상 | 인용 범위 | 본문 `[n]`이 `meta.sources` rank 범위 안, `invalidCitations` 비어 있음 | INV-08 | API |
+| QA-CHAT-04 | 경계 | 범위 밖 질문 | `meta.noContext=true`, `sources: []` → `done` `NO_CONTEXT`, token 없음 | INV-07, RAG-06 | API |
+| QA-CHAT-05 | 정상 | 이어서 질문(같은 대화) | `meta.rewrittenQuery`가 이전 맥락 반영, DB `rewrite_status=OK` | RAG-08, API §3.1 | API·DB |
+| QA-CHAT-06 | 오류 | 이어서 질문에서 다른 `sourceKey` | 400 `INVALID_REQUEST` | INV-10, API §3.1 | API |
+| QA-CHAT-07 | 오류 | 질문 1000자 초과·빈 질문 | 400 `INVALID_REQUEST` | API §3.1 | API |
+| QA-CHAT-08 | 오류 | 없는 `sourceKey` | 404 `SOURCE_NOT_FOUND` | API §3.1 | API |
+| QA-CHAT-09 | 오류 | 타인 대화 id로 질문 | 404 `CONVERSATION_NOT_FOUND` | INV-14 | API |
+| QA-CHAT-10 | 경계 | 같은 대화에 진행 중 메시지가 있을 때 질문 | 409 `CONVERSATION_BUSY` | INV-11 | API |
+| QA-CHAT-11 | 경계 | 스트림 중 연결 끊기(취소) | 메시지 `PARTIAL`(토큰 ≥ 1) 또는 `FAILED`, 고착 없음 | 정책서 §2.3·§10.2 | API·DB |
+| QA-CHAT-12 | 정상 | 저장 상태 | 종결 메시지에 `ingest_run_id`·`commit_sha`·`prompt_version`·`model` 저장, 출처 행 저장 | INV-13, HIST-01 | DB |
+| QA-CHAT-13 | 경계 | `done` 해석 실패 | 종결 이벤트(`error`)가 오고 메시지가 종결 상태 | INV-06, 정책서 §10.2 | 코드 |
+| QA-CHAT-14 | 경계 | 거절 문장 뒤에 붙은 근거 부족 sentinel | sentinel이 답변에 남지 않고 `NO_CONTEXT` | 정책서 §5.5 | 코드 |
+| QA-CHAT-15 | 정상 | 응답 추적 | 응답 헤더 `X-Request-Id`, `meta.requestId`와 같음 | API §0.1 | API |
+
+## 4. 비교 모드 (RAG-09)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-CMP-01 | 정상 | 비교 질문 | `meta`(A·B 스냅샷·출처) → `done`(`compareResult`), token 없음, 없는 인용 0건 | API §3.1 비교 규칙, ADR-010 | API |
+| QA-CMP-02 | 오류 | `sourceKeyA`=`sourceKeyB` | 400 `INVALID_REQUEST`(`sourceKeyB`) | API §3.1 | API |
+| QA-CMP-03 | 오류 | 순서가 뒤집힌 쌍 | 400 `INVALID_REQUEST`(`sourceKeyB`) | API §3.1 | API |
+| QA-CMP-04 | 정상 | 일일 차감 | 비교 1회 = 2회 차감(`quota_cost=2`) | AUTH-04 | DB |
+| QA-CMP-05 | 정상 | 저장 | ASSISTANT `content` NULL, `compare_result` 저장, 출처 `rank_label` A1…·B1… | API §3.1 | DB |
+
+## 5. 게스트·이용량 (AUTH-02·AUTH-04)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-USE-01 | 정상 | 게스트 첫 질문 | `devdocs_sid` 쿠키 발급, 남은 횟수 표시 데이터 | API §3.1, 부록 D.3 | API |
+| QA-USE-02 | 경계 | 게스트 6번째 질문 | 429 `GUEST_QUOTA_EXCEEDED` | AUTH-02, INV-16 | API·DB |
+| QA-USE-03 | 오류 | 게스트 비교 모드 | 403 `GUEST_MODE_NOT_ALLOWED` | API §0.6 | API |
+| QA-USE-04 | 오류 | 게스트 대화 목록 | 401 | API §0.6 | API |
+| QA-USE-05 | 경계 | 로그인 사용자 분당 11번째 질문 | 429 `RATE_LIMITED`, `Retry-After` | API §0.7 | API |
+| QA-USE-06 | 경계 | 일일 한도 초과 | 429 `DAILY_QUOTA_EXCEEDED` | AUTH-04 | API(조정) |
+| QA-USE-07 | 경계 | 사용자 동시 스트림 3개 | 3번째 429 `CONCURRENT_STREAM_LIMIT` | API §0.7 | API |
+| QA-USE-08 | 경계 | 게스트 동시 스트림 2개 | 2번째 429 `CONCURRENT_STREAM_LIMIT` | API §0.7 | API |
+
+## 6. 대화 이력 (HIST-01·HIST-02)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-HIST-01 | 정상 | 대화 목록 | 커서 목록(`items`·`cursor`·`hasNext`), 본인 대화만 | API §4.1 | API |
+| QA-HIST-02 | 정상 | 대화 상세 | 메시지·출처·스냅샷·상태, 비교 대화는 `compareResult` | API §4.2 | API |
+| QA-HIST-03 | 오류 | 타인 대화 상세 | 404 `CONVERSATION_NOT_FOUND` | INV-14 | API |
+| QA-HIST-04 | 오류 | 없는 대화 | 404 `CONVERSATION_NOT_FOUND` | API §4.2 | API |
+| QA-HIST-05 | 정상 | 이력 조회와 ai-server 호출 | 조회 트랜잭션 안에서 외부 호출 없음 | AGENTS §8, 패키지 구조 | 코드 |
+
+## 7. 관리자 (ADM-01·AUTH-03)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-ADM-01 | 정상 | 인덱스 현황 | 버전별 커밋·문서·청크 수·수집일 | ADM-01, API §5.1 | API |
+| QA-ADM-02 | 정상 | 사용자 목록·검색 | 이메일 부분 일치, 비밀번호 해시·토큰 미노출 | API §5.3 | API |
+| QA-ADM-03 | 정상 | 잠금 해제 | 잠긴 사용자 해제 후 로그인 가능 | API §5.4 | API |
+| QA-ADM-04 | 오류 | 없는 사용자 잠금 해제 | 404 `USER_NOT_FOUND` | API §5.4 | API |
+| QA-ADM-05 | 정상 | 요청 로그 | 최근 요청 목록, 비밀값 미노출 | API §5.5 | API |
+| QA-ADM-06 | 오류 | 재수집 트리거(P2) | 미구현 경로 404 또는 프로필 차단 | API §5.2 | API |
+
+## 8. 인덱스·운영 (RAG-10·RAG-11)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-IDX-01 | 정상 | 소스마다 ACTIVE run 1개 | DB `ai.ingest_runs` ACTIVE 1행씩 | INV-01 | DB |
+| QA-IDX-02 | 정상 | 스냅샷 내보내기 | `make snapshot-index`로 tar.gz·sha256 생성 | RAG-11, 배포 문서 §4 | 명령 |
+| QA-IDX-03 | 오류 | 외부에서 내부 API 접근 | nginx `/internal/**`·`/actuator/**` 404 | API §0.6 | API |
+| QA-IDX-04 | 정상 | 헬스체크 | `/healthz` 200 | 배포 문서 | API |
+
+## 9. 화면 (UI-01~03)
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-UI-01 | 정상 | 첫 화면 | 메타 API 기반 버전 목록, 비교 탭 활성 조건 | UI-01 | 화면 |
+| QA-UI-02 | 정상 | 단일 질문 | `meta` 즉시 출처 카드, 스냅샷 커밋·수집일 표시, 스트리밍 | UI-02 | 화면 |
+| QA-UI-03 | 정상 | 비교 화면 | A/B 요약·변경점·인용 링크 | UI-03 | 화면 |
+| QA-UI-04 | 정상 | 인용·코드 블록 렌더링 | 서버가 허용하는 `[1, 2]`·`[A1, A2]`·들여쓴/`~~~` 코드 블록을 렌더링 | API 부록 B | 화면·코드 |
+| QA-UI-05 | 경계 | 새로고침 반복 | 로그인 세션 유지 | 정책서 §1 | 화면 |
+| QA-UI-06 | 오류 | 토큰 갱신이 429·네트워크 오류 | 세션을 끊지 않음 | 정책서 §1 | 코드 |
+| QA-UI-07 | 정상 | 두 폭 레이아웃 | 1366px·1920px에서 겹침·잘림 없음 | 기획서 UI | 화면 |
+| QA-UI-08 | 정상 | 관리자 화면 | 인덱스 현황·사용자·로그 표시 | ADM-01 | 화면 |
