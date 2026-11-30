@@ -230,7 +230,10 @@ class ComparePipeline:
         if not decision.passed:
             return []  # 근거 없는 측은 출처·컨텍스트를 넣지 않는다 (정책서 §5.6)
         return select_context(
-            result.chunks, decision.tau, self.retrieval.context_budget_tokens
+            result.chunks,
+            decision.tau,
+            self.retrieval.context_budget_tokens,
+            self.retrieval.relative_cutoff,
         ).chunks
 
     def _done(

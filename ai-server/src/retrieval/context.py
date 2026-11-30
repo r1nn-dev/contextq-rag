@@ -3,6 +3,8 @@
 - Top-K 중 similarity ≥ τ 인 청크만 rank 순서대로 넣는다.
 - 합계가 예산을 넘으면 낮은 rank부터 뺀다. 청크 중간을 자르지 않는다.
 - top-1 하나만으로 예산을 넘으면 top-1만 남긴다(τ를 통과했는데 근거 0개가 되지 않게) + WARNING.
+- 상대 컷오프 δ가 있으면 similarity ≥ max(τ, top-1 − δ)인 청크만 넣는다. top-1보다 한참 낮은
+  청크가 관련 없는 출처 카드로 섞이는 것을 막는다(정책서 §5.3, R-12-6).
 - 고른 청크의 순서가 곧 인용 번호 [1..n]이다 (meta.sources rank, INV-08).
 """
 
@@ -30,10 +32,16 @@ def chunk_tokens(chunk: RetrievedChunk) -> int:
 
 
 def select_context(
-    chunks: Sequence[RetrievedChunk], tau: float, budget_tokens: int
+    chunks: Sequence[RetrievedChunk],
+    tau: float,
+    budget_tokens: int,
+    relative_cutoff: float | None = None,
 ) -> ContextSelection:
     ranked = sorted(chunks, key=lambda c: c["similarity"], reverse=True)
-    eligible = [c for c in ranked if c["similarity"] >= tau]
+    floor = tau
+    if relative_cutoff is not None and ranked:
+        floor = max(tau, ranked[0]["similarity"] - relative_cutoff)
+    eligible = [c for c in ranked if c["similarity"] >= floor]
     selected: list[RetrievedChunk] = []
     total = 0
     for chunk in eligible:

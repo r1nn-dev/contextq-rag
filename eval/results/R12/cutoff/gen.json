@@ -1,0 +1,14 @@
+[
+ {
+  "delta": null,
+  "passed": 6,
+  "gold_kept": 3,
+  "avg_sources": 3.5
+ },
+ {
+  "delta": 0.15,
+  "passed": 6,
+  "gold_kept": 3,
+  "avg_sources": 3.5
+ }
+]

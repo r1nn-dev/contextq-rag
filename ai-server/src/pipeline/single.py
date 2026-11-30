@@ -210,7 +210,12 @@ class SingleModePipeline:
             ).to_dict()
             return
 
-        selection = select_context(result.chunks, tau, self.retrieval.context_budget_tokens)
+        selection = select_context(
+            result.chunks,
+            tau,
+            self.retrieval.context_budget_tokens,
+            self.retrieval.relative_cutoff,
+        )
         sources = [source_payload(rank, c) for rank, c in enumerate(selection.chunks, start=1)]
         yield replace(meta, sources=sources).to_dict()
 

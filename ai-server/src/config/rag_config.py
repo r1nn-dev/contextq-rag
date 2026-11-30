@@ -23,6 +23,8 @@ class RetrievalConfig(BaseModel):
     top_k: int = Field(ge=1, le=20)
     context_budget_tokens: int = Field(gt=0, le=CONTEXT_BUDGET_CAP)
     thresholds: dict[str, float] = Field(min_length=1)
+    # 상대 컷오프 δ — similarity < top-1 − δ 청크를 근거·출처에서 뺀다 (정책서 §5.3). None이면 끔
+    relative_cutoff: float | None = Field(default=None, gt=0, lt=1)
 
     def tau(self, source_key: str, overrides: Mapping[str, float] | None = None) -> float:
         """소스의 τ. 환경 변수 덮어쓰기 → yaml 순서. 등록되지 않은 소스는 설정 오류다."""

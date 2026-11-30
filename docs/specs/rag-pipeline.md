@@ -202,7 +202,7 @@ if max_similarity < τ:
 | --- | --- |
 | **입력** | `list[RetrievedChunk]` (similarity 내림차순, `interfaces.md` §2.1) |
 | **출력** | 컨텍스트 청크 목록 — 순서가 인용 번호 `[1..n]`이자 SSE meta.sources rank |
-| **규칙** | similarity ≥ τ 청크만, 최대 3,000토큰, 초과 시 낮은 rank부터 제외 (정책서 §5.3) |
+| **규칙** | similarity ≥ τ 청크만(상대 컷오프를 켜면 ≥ max(τ, top-1 − δ)), 최대 3,000토큰, 초과 시 낮은 rank부터 제외 (정책서 §5.3) |
 
 - 질의 단계에는 Source Adapter가 없다. Adapter는 인덱스 빌드에서 원문을 `NormalizedDocument`로 바꾸는 데만 쓴다(ADR-006). 검색 결과는 Chroma 메타데이터(`heading_path`·`permalink`·`site_url` 등, 정책서 §4.2)를 그대로 담은 `RetrievedChunk`다.
 - 상세 파싱 규칙(인덱스 빌드)은 `docs/specs/doc-source.md`를 참조한다.
