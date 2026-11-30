@@ -1,10 +1,10 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Icon } from '@/components/common/Icon'
 import { QUESTION_MAX_LENGTH } from '@/types/chat'
+import { isSendKey } from '@/utils/composerKeys'
 
 interface ComposerProps {
   placeholder: string
-  hint: string | null
   disabled: boolean
   value: string
   onChange: (value: string) => void
@@ -12,11 +12,12 @@ interface ComposerProps {
   onStop?: () => void
   streaming?: boolean
   autoFocus?: boolean
+  /** 'center' before the first question (design.md §4.2), 'bottom' once a conversation is shown */
+  placement?: 'center' | 'bottom'
 }
 
 export function Composer({
   placeholder,
-  hint,
   disabled,
   value,
   onChange,
@@ -24,41 +25,38 @@ export function Composer({
   onStop,
   streaming = false,
   autoFocus = false,
+  placement = 'bottom',
 }: ComposerProps): JSX.Element {
-  const [focused, setFocused] = useState(false)
   const trimmed = value.trim()
   const tooLong = trimmed.length > QUESTION_MAX_LENGTH
   const canSend = !disabled && trimmed.length > 0 && !tooLong
+  // set on send and released once the box is cleared, so two key events handled before
+  // the parent re-renders cannot post the same question twice (design.md §4.3)
+  const sentRef = useRef(false)
+  useEffect(() => {
+    if (value === '') sentRef.current = false
+  }, [value])
 
   const submit = (e?: FormEvent): void => {
     e?.preventDefault()
-    if (canSend) onSubmit(trimmed)
+    if (!canSend || sentRef.current) return
+    sentRef.current = true
+    onSubmit(trimmed)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
-    // Ctrl+Enter (Cmd+Enter on macOS) sends; plain Enter inserts a newline
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    const native = e.nativeEvent
+    if (isSendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: native.isComposing, keyCode: native.keyCode })) {
       e.preventDefault()
       submit()
     }
   }
 
   return (
-    <form className="composer" onSubmit={submit}>
-      {(focused || value !== '') && hint !== null && (
-        <div className="composer-hint">
-          {hint}
-          {trimmed.length > QUESTION_MAX_LENGTH - 100 && (
-            <span className={tooLong ? 'over' : undefined}>
-              {' '}
-              · {trimmed.length}/{QUESTION_MAX_LENGTH}
-            </span>
-          )}
-        </div>
-      )}
-      <div className="composer-row">
+    <form className={placement === 'center' ? 'composer composer-center' : 'composer'} onSubmit={submit}>
+      <div className="composer-box">
         <textarea
-          rows={1}
+          rows={placement === 'center' ? 2 : 1}
           value={value}
           placeholder={placeholder}
           disabled={disabled}
@@ -66,19 +64,23 @@ export function Composer({
           aria-label="질문 입력"
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
         />
-        {streaming && onStop !== undefined ? (
-          <button type="button" className="composer-send stop" onClick={onStop} aria-label="답변 중단">
-            <Icon name="stop" size={16} />
-          </button>
-        ) : (
-          <button type="submit" className="composer-send" disabled={!canSend} aria-label="질문 보내기">
-            <Icon name="send" size={18} />
-          </button>
-        )}
+        <div className="composer-bar">
+          <span className={tooLong ? 'composer-count over' : 'composer-count'}>
+            {trimmed.length > QUESTION_MAX_LENGTH - 100 ? `${trimmed.length}/${QUESTION_MAX_LENGTH}` : ''}
+          </span>
+          {streaming && onStop !== undefined ? (
+            <button type="button" className="composer-send stop" onClick={onStop} aria-label="답변 중단">
+              <Icon name="stop" size={14} />
+            </button>
+          ) : (
+            <button type="submit" className="composer-send" disabled={!canSend} aria-label="질문 보내기">
+              <Icon name="arrowUp" size={16} />
+            </button>
+          )}
+        </div>
       </div>
+      <div className="composer-hint">Enter로 보내기 · Shift+Enter 줄바꿈</div>
     </form>
   )
 }

@@ -10,7 +10,6 @@ import type { CompareSideInfo } from '@/components/chat/CompareResultView'
 import { Composer } from '@/components/chat/Composer'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
-import { StartPanel } from '@/components/chat/StartPanel'
 import { Icon } from '@/components/common/Icon'
 import { turnsFromDetail } from '@/hooks/savedTurns'
 import { useAuth } from '@/hooks/useAuth'
@@ -304,19 +303,8 @@ export function ChatPage(): JSX.Element {
   const showPanel = panelSources.length > 0
   const panelCited = panelTurn !== null ? finishedCitedRanks(panelTurn.text, panelTurn.done) : null
   const versionLabel = isCompare ? `${labelA} · ${labelB}` : (source?.versionLabel ?? '')
-  const modeTags = isCompare ? (
-    <>
-      <span className="tag tone-c">비교 모드</span>
-      <span className="tag tag-plain">
-        {labelA} ↔ {labelB}
-      </span>
-    </>
-  ) : (
-    <>
-      <span className={`tag ${tone}`}>{versionLabel}</span>
-      <span className="tag tag-plain">단일 모드</span>
-    </>
-  )
+  // before the first question the header holds the pickers; afterwards they are fixed (INV-10)
+  const beforeFirst = loaded === null && turns.length === 0
 
   const status_ = busy ? (
     <span className="header-status">
@@ -340,43 +328,14 @@ export function ChatPage(): JSX.Element {
     ))
   )
 
-  let header: JSX.Element
-  if (loaded !== null) {
-    header = (
-      <header className="page-header">
-        <h1 className="conv-heading">{loaded.title}</h1>
-        {isCompare ? (
-          <span className="tag tone-c">비교 · {versionLabel}</span>
-        ) : (
-          <span className={`tag ${tone}`}>{versionLabel}</span>
-        )}
-        <span className="spacer" />
-        {status_}
-      </header>
-    )
-  } else if (turns.length > 0 || isCompare) {
-    header = (
-      <header className="page-header">
-        {modeTags}
-        <span className="spacer" />
-        {status_}
-      </header>
-    )
-  } else if (!isGuest) {
-    header = (
-      <header className="page-header">
-        <h1>새 대화</h1>
-      </header>
-    )
-  } else {
-    header = (
-      <div className="chat-toolbar">
-        <span className="faint">버전</span>
+  // left: version (design.md §4.2)
+  const versionControl =
+    beforeFirst && !isCompare ? (
+      <div className="segmented" role="group" aria-label="질문할 버전">
         {sources.map((s) => (
           <button
             key={s.sourceKey}
             type="button"
-            className={`chip ${versionTone(sources, s.sourceKey)}`}
             aria-pressed={s.sourceKey === sourceKey}
             title={`${s.displayName} · ${s.activeRun.commitSha.slice(0, 7)} · ${s.activeRun.ingestedAt} 수집`}
             onClick={() => setPickedKey(s.sourceKey)}
@@ -384,19 +343,74 @@ export function ChatPage(): JSX.Element {
             {s.versionLabel}
           </button>
         ))}
-        <span className="faint toolbar-gap">모드</span>
-        <button type="button" className="chip" aria-pressed="true">
-          단일 모드
-        </button>
-        <button type="button" className="chip" disabled title="로그인 후 이용 가능">
-          비교 모드 <Icon name="lock" size={12} />
-        </button>
       </div>
+    ) : isCompare ? (
+      <span className="tag tone-c">
+        {labelA} ↔ {labelB}
+      </span>
+    ) : (
+      <span className={`tag ${tone}`}>{versionLabel}</span>
     )
-  }
 
-  let footer: JSX.Element
-  if (readOnly) {
+  // right: mode; guests see compare locked and get the login notice (api-spec 0.6)
+  const modeControl = beforeFirst ? (
+    <div className="segmented" role="group" aria-label="답변 모드">
+      <button type="button" aria-pressed={!isCompare} onClick={() => setPickedMode('SINGLE')}>
+        단일
+      </button>
+      <button
+        type="button"
+        aria-pressed={isCompare}
+        className={compareAllowed ? undefined : 'locked'}
+        disabled={!isGuest && comparePair === null}
+        title={
+          compareAllowed
+            ? `${labelA}·${labelB} 답을 나란히 봅니다`
+            : isGuest
+              ? '로그인한 뒤 쓸 수 있습니다'
+              : '지금은 비교할 수 있는 버전 쌍이 없습니다'
+        }
+        onClick={() => {
+          if (compareAllowed) setPickedMode('COMPARE')
+          else if (isGuest) setLimitCode('GUEST_MODE_NOT_ALLOWED')
+        }}
+      >
+        {!compareAllowed && <Icon name="lock" size={12} />}
+        비교
+      </button>
+    </div>
+  ) : (
+    <span className="tag tag-plain">{isCompare ? '비교 모드' : '단일 모드'}</span>
+  )
+
+  const header = (
+    <header className="page-header">
+      {loaded !== null && <h1 className="conv-heading">{loaded.title}</h1>}
+      {versionControl}
+      <span className="spacer" />
+      {modeControl}
+      {status_}
+    </header>
+  )
+
+  const composer = (placement: 'center' | 'bottom'): JSX.Element => (
+    <Composer
+      placeholder={placeholder}
+      disabled={busy}
+      value={draft}
+      onChange={setDraft}
+      onSubmit={submit}
+      onStop={stop}
+      streaming={busy}
+      autoFocus={placement === 'center' || continuing}
+      placement={placement}
+    />
+  )
+
+  let footer: JSX.Element | null
+  if (beforeFirst) {
+    footer = null
+  } else if (readOnly) {
     footer = (
       <div className="chat-actions">
         <span className="muted">읽기 전용 대화입니다. 메시지가 100개에 도달했거나 더 이상 질문할 수 없는 버전입니다.</span>
@@ -417,19 +431,7 @@ export function ChatPage(): JSX.Element {
       </div>
     )
   } else {
-    footer = (
-      <Composer
-        placeholder={placeholder}
-        hint="Ctrl+Enter로 보내기 · Enter는 줄바꿈"
-        disabled={busy}
-        value={draft}
-        onChange={setDraft}
-        onSubmit={submit}
-        onStop={stop}
-        streaming={busy}
-        autoFocus={continuing}
-      />
-    )
+    footer = composer('bottom')
   }
 
   return (
@@ -444,50 +446,38 @@ export function ChatPage(): JSX.Element {
         {header}
 
         <div className="chat-scroll" ref={listRef} onScroll={onScroll}>
-          {turns.length === 0 && isCompare ? (
-            <div className="center-fill">
-              <Icon name="scale" size={28} className="state-icon" />
-              <h2>두 버전의 답을 나란히 봅니다</h2>
-              <p className="muted">
-                같은 질문을 {labelA}·{labelB} 문서에 함께 묻고, 달라진 점을 표로 정리합니다.
-              </p>
-              <div className="suggestions">
-                {COMPARE_SUGGESTIONS.map((q) => (
-                  <button key={q} type="button" className="chip" onClick={() => setDraft(q)}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPickedMode('SINGLE')}>
-                단일 모드로 돌아가기
-              </button>
-            </div>
-          ) : turns.length === 0 && !isGuest ? (
-            <StartPanel
-              sources={sources}
-              sourceKey={sourceKey}
-              onSource={setPickedKey}
-              mode="SINGLE"
-              onMode={compareAllowed ? setPickedMode : undefined}
-              compareHint={
-                comparePair !== null
-                  ? `비교 모드: ${labelA}·${labelB} 답변을 나란히 확인`
-                  : '지금은 비교할 수 있는 버전 쌍이 없습니다'
-              }
-            />
-          ) : turns.length === 0 ? (
-            <div className="center-fill">
-              <Icon name="chat" size={28} className="state-icon" />
-              <h2>{source?.displayName ?? framework} 문서에 질문하세요</h2>
-              <p className="muted">
-                이 버전의 공식 문서에서 찾은 내용으로만 답합니다
-                {source !== null && (
-                  <span className="faint">
-                    {' '}
-                    · {source.activeRun.commitSha.slice(0, 7)} · {source.activeRun.ingestedAt} 수집
-                  </span>
+          {beforeFirst ? (
+            <div className="chat-empty">
+              <div className="chat-empty-inner">
+                {isCompare ? (
+                  <>
+                    <h2>두 버전의 답을 나란히 봅니다</h2>
+                    <p>
+                      같은 질문을 {labelA}·{labelB} 문서에 함께 묻고, 달라진 점을 표로 정리합니다.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2>{source?.displayName ?? framework} 공식 문서에 질문하세요</h2>
+                    {source !== null && (
+                      <p>
+                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.commitSha.slice(0, 7)} ·{' '}
+                        {source.activeRun.ingestedAt} 수집
+                      </p>
+                    )}
+                  </>
                 )}
-              </p>
+                {composer('center')}
+                {isCompare && (
+                  <div className="suggestions">
+                    {COMPARE_SUGGESTIONS.map((q) => (
+                      <button key={q} type="button" className="chip" onClick={() => setDraft(q)}>
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <div className="turns">

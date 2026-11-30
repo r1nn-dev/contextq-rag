@@ -13,22 +13,6 @@
   min-height: 0;
 }
 
-.chat-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-.chat-toolbar .chip {
-  padding: 3px 12px;
-  font-size: 13px;
-}
-.toolbar-gap {
-  margin-left: 12px;
-}
 
 .header-status {
   display: inline-flex;
@@ -264,53 +248,64 @@
   font-size: 13px;
 }
 
-/* composer */
+/* composer (design.md §4.2): rounded card holding the text box and a round send button */
 .composer {
   flex-shrink: 0;
-  padding: 0 20px 14px;
-  border-top: 1px solid var(--border);
+  padding: 8px 20px 12px;
 }
-.composer-hint,
-.composer-row {
-  max-width: 960px;
+.composer-box,
+.composer-hint {
+  max-width: 820px;
   margin: 0 auto;
 }
-.composer-hint {
-  padding: 8px 4px 0;
-  font-size: 12px;
-  color: var(--text-3);
-}
-.composer-hint .over {
-  color: var(--danger);
-}
-.composer-row {
+.composer-box {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  padding-top: 14px;
-}
-.composer textarea {
-  flex: 1;
-  resize: none;
-  min-height: 44px;
-  max-height: 160px;
-  padding: 10px 14px;
-  border-radius: var(--r-sm);
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 12px 10px 18px;
+  border-radius: 20px;
   border: 1px solid var(--border-2);
   background: var(--surface);
+  transition: border-color 0.15s;
+}
+.composer-box:focus-within {
+  border-color: var(--label);
+}
+.composer textarea {
+  width: 100%;
+  resize: none;
+  min-height: 26px;
+  max-height: 200px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.6;
   field-sizing: content;
 }
 .composer textarea:focus {
   outline: none;
-  border-color: var(--label);
 }
 .composer textarea:disabled {
   color: var(--text-3);
 }
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.composer-count {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.composer-count.over {
+  color: var(--danger);
+}
 .composer-send {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-sm);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   background: var(--navy);
@@ -318,13 +313,88 @@
   flex-shrink: 0;
 }
 .composer-send:disabled {
-  background: var(--surface-2);
+  background: var(--tint);
   color: var(--text-3);
 }
 .composer-send.stop {
   background: var(--surface);
   border: 1px solid var(--border-2);
   color: var(--text);
+}
+.composer-hint {
+  padding: 6px 4px 0;
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: center;
+}
+.composer-center {
+  width: 100%;
+  padding: 0;
+}
+.composer-center textarea {
+  min-height: 52px;
+}
+
+/* empty conversation: heading and composer in the middle (design.md §4.2) */
+.chat-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 24px 56px;
+}
+.chat-empty-inner {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.chat-empty h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+.chat-empty p {
+  margin-top: -10px;
+  font-size: 14px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+/* header controls: version on the left, mode on the right (design.md §4.2) */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-2);
+  background: var(--surface);
+}
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.segmented button:hover:not([aria-pressed='true']) {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--navy);
+  color: var(--on-navy);
+}
+.segmented button.locked {
+  color: var(--text-3);
 }
 
 /* source panel (screenshots 08, 09): panel with a navy header bar (design.md §4) */
@@ -477,37 +547,6 @@
 }
 .header-status-btn:hover {
   background: var(--surface-2);
-}
-
-/* start panel (screenshot 06) */
-.start-panel {
-  gap: 6px;
-}
-.start-group {
-  margin-top: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.start-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--label);
-}
-.start-options {
-  display: flex;
-  gap: 10px;
-}
-.chip-lg {
-  padding: 8px 22px;
-  border-radius: 100px;
-  font-size: 15px;
-}
-.start-note {
-  font-size: 12px;
-  color: var(--text-3);
-  white-space: pre;
 }
 
 /* reopened conversation (screenshot 15) */
