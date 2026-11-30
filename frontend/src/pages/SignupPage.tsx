@@ -53,7 +53,7 @@ export function SignupPage(): JSX.Element {
     <div className="auth-page">
       <form className="auth-card" onSubmit={(e) => void submit(e)} noValidate>
         <Link to="/" className="auth-brand">
-          <LogoMark /> ContextQ
+          <LogoMark /> ContextQ-RAG
         </Link>
         <h1>계정 만들기</h1>
         <p className="subtitle">버전별 공식 문서 Q&amp;A 플랫폼</p>

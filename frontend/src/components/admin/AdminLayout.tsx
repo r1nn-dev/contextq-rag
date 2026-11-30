@@ -3,6 +3,7 @@
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from '@/components/common/Icon'
 import { Logo } from '@/components/common/Logo'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useAuth } from '@/hooks/useAuth'
 import '@/styles/admin.css'
 
@@ -16,7 +17,7 @@ export function ForbiddenView(): JSX.Element {
   return (
     <div className="full-center">
       <div className="center-fill">
-        <div className="emoji">🚫</div>
+        <Icon name="lock" size={32} className="state-icon" />
         <h1>접근 권한이 없습니다</h1>
         <p className="muted">관리자 계정으로 로그인해야 볼 수 있는 화면입니다.</p>
         <Link to="/chat" className="btn btn-outline">
@@ -45,9 +46,12 @@ export function AdminLayout(): JSX.Element {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link to="/admin/index" className="sidebar-logo">
-          <Logo subtitle="관리자 패널" />
-        </Link>
+        <div className="sidebar-top">
+          <Link to="/admin/index" className="sidebar-logo">
+            <Logo subtitle="관리자 패널" />
+          </Link>
+          <ThemeToggle />
+        </div>
         <div className="sidebar-body">
           <div className="sidebar-section-label">시스템</div>
           <nav className="admin-nav" aria-label="관리자 메뉴">

@@ -51,7 +51,7 @@ export function LoginPage(): JSX.Element {
     <div className="auth-page">
       <form className="auth-card" onSubmit={(e) => void submit(e)} noValidate>
         <Link to="/" className="auth-brand">
-          <LogoMark /> ContextQ
+          <LogoMark /> ContextQ-RAG
         </Link>
         <h1>다시 돌아오셨군요</h1>
         <p className="subtitle">계속하려면 로그인하세요</p>
