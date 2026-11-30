@@ -380,6 +380,25 @@
   font-size: 12px;
   transition: border-color 0.15s, background 0.15s;
 }
+/* retrieved but not cited by the answer (R-12-6): quieter than cited cards */
+.source-card.reference {
+  background: var(--surface-2);
+}
+.source-card.reference .source-title {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.source-group-label {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--label);
+}
+.source-group-note {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
 /* the one emphasis box on the chat screen: the source opened from a citation */
 .source-card.active {
   border: 1.5px solid var(--accent);

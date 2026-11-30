@@ -27,7 +27,7 @@ function fileOf(permalink: string): string {
   }
 }
 
-function SourceCard({ source, active }: { source: PanelSource; active: boolean }): JSX.Element {
+function SourceCard({ source, active, reference = false }: { source: PanelSource; active: boolean; reference?: boolean }): JSX.Element {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -38,7 +38,7 @@ function SourceCard({ source, active }: { source: PanelSource; active: boolean }
   const parent = segments.slice(0, -1).join(' > ')
 
   return (
-    <article ref={ref} className={active ? 'source-card active' : 'source-card'}>
+    <article ref={ref} className={`source-card${active ? ' active' : ''}${reference ? ' reference' : ''}`}>
       <div className="source-head">
         <span className="source-rank">[{String(source.rank)}]</span>
         <span className="source-title">{title}</span>
@@ -66,12 +66,18 @@ interface SourcePanelProps {
   sources: PanelSource[]
   streaming: boolean
   activeRank: string | null
+  /** ranks the finished answer cites; null keeps one list (streaming, or no citations) */
+  cited?: ReadonlySet<string> | null
   /** set below 1100px: the panel opens over the page and closes with this */
   onClose?: () => void
 }
 
-export function SourcePanel({ sources, streaming, activeRank, onClose }: SourcePanelProps): JSX.Element {
+export function SourcePanel({ sources, streaming, activeRank, cited = null, onClose }: SourcePanelProps): JSX.Element {
   const drawer = onClose !== undefined
+  const citedCards = cited === null ? [] : sources.filter((s) => cited.has(String(s.rank)))
+  // split only when the cited ranks match cards; otherwise keep the single list
+  const split = citedCards.length > 0
+  const others = split ? sources.filter((s) => !cited?.has(String(s.rank))) : []
   useEffect(() => {
     if (!drawer) return
     const onKey = (e: KeyboardEvent): void => {
@@ -104,9 +110,25 @@ export function SourcePanel({ sources, streaming, activeRank, onClose }: SourceP
             <span className="spinner" /> 출처를 먼저 보여 드리고, 답변을 만드는 중입니다
           </div>
         )}
-        {sources.map((s) => (
-          <SourceCard key={String(s.rank)} source={s} active={activeRank === String(s.rank)} />
-        ))}
+        {split ? (
+          <>
+            <div className="source-group-label">답변에 인용된 문서 {citedCards.length}</div>
+            {citedCards.map((s) => (
+              <SourceCard key={String(s.rank)} source={s} active={activeRank === String(s.rank)} />
+            ))}
+            {others.length > 0 && (
+              <>
+                <div className="source-group-label">함께 검색된 문서 {others.length}</div>
+                <p className="source-group-note">답변 본문이 인용하지 않은 문서입니다.</p>
+                {others.map((s) => (
+                  <SourceCard key={String(s.rank)} source={s} active={activeRank === String(s.rank)} reference />
+                ))}
+              </>
+            )}
+          </>
+        ) : (
+          sources.map((s) => <SourceCard key={String(s.rank)} source={s} active={activeRank === String(s.rank)} />)
+        )}
       </div>
     </aside>
   )
