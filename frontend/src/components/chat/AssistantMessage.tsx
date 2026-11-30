@@ -1,18 +1,16 @@
 // Assistant side of one turn: loading → streaming → done / NO_CONTEXT / error.
 
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import type { Turn } from '@/hooks/useSseQuery'
+import { errorGuide } from '@/utils/errorGuide'
 import { CompareResultView, type CompareSideInfo } from './CompareResultView'
 import { Markdown, type CitationContext } from './Markdown'
 
-const LOGIN_CODES = new Set(['GUEST_QUOTA_EXCEEDED', 'GUEST_SESSION_LIMIT', 'GUEST_MODE_NOT_ALLOWED'])
-const NO_RETRY_CODES = new Set(['CONVERSATION_FULL', 'SOURCE_UNAVAILABLE', 'DAILY_QUOTA_EXCEEDED', 'IN_PROGRESS'])
-
 const NO_CONTEXT_REASON: Record<string, string> = {
-  LOW_SIMILARITY: '질문과 가까운 문서의 유사도가 임계값보다 낮아 LLM을 호출하지 않았습니다.',
-  LLM_ABSTAIN: '검색된 문서만으로는 답할 수 없다고 판단해 답변을 생성하지 않았습니다.',
+  LOW_SIMILARITY: '공식 문서에서 질문과 충분히 가까운 내용을 찾지 못해 답변을 만들지 않았습니다.',
+  LLM_ABSTAIN: '공식 문서에서 찾은 내용만으로는 답할 수 없어 답변을 만들지 않았습니다.',
 }
 
 const NO_CONTEXT_SUGGESTIONS = ['LCEL 체인 구성 방법', 'ChatModel vs LLM 차이', 'Retriever 사용법']
@@ -61,9 +59,9 @@ export function NoContextCard({
       <div className="no-context-title">
         <Icon name="info" size={18} /> 관련 문서를 찾지 못했습니다
       </div>
-      <p>질문과 관련된 {versionLabel} 공식 문서를 찾지 못했습니다.</p>
-      <p>{NO_CONTEXT_REASON[reason ?? ''] ?? '근거 문서가 없어 답변을 생성하지 않았습니다.'}</p>
-      {reason !== null && reason !== undefined && <pre className="no-context-code">status: NO_CONTEXT · reason: {reason}</pre>}
+      <p>
+        {versionLabel} {NO_CONTEXT_REASON[reason ?? ''] ?? '공식 문서에서 근거를 찾지 못해 답변을 만들지 않았습니다.'}
+      </p>
       <div className="faint">다른 질문을 시도해보세요</div>
       <div className="suggestions">
         {NO_CONTEXT_SUGGESTIONS.map((q) => (
@@ -76,30 +74,47 @@ export function NoContextCard({
   )
 }
 
+/** Seconds left until a Retry-After wait ends; counts down once per second. */
+function useSecondsLeft(total: number | null): number {
+  const [left, setLeft] = useState(total ?? 0)
+  useEffect(() => {
+    if (total === null || total <= 0) return
+    const started = Date.now()
+    const timer = window.setInterval(() => {
+      const next = Math.max(0, total - Math.floor((Date.now() - started) / 1000))
+      setLeft(next)
+      if (next === 0) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [total])
+  return left
+}
+
 function ErrorBox({ turn, onRetry, canRetry }: { turn: Turn; onRetry: () => void; canRetry: boolean }): JSX.Element | null {
   const error = turn.error
-  if (error === null) return null
-  let action: ReactNode = (
-    <button type="button" className="btn btn-outline btn-sm" onClick={onRetry}>
-      <Icon name="refresh" size={13} /> 다시 질문하기
-    </button>
-  )
-  if (LOGIN_CODES.has(error.code)) {
+  const guide = error !== null ? errorGuide(error.code, error.message) : null
+  const left = useSecondsLeft(guide?.retry === 'wait' ? (error?.retryAfterSec ?? null) : null)
+  if (error === null || guide === null) return null
+
+  let action: ReactNode = null
+  if (guide.retry === 'login') {
     action = (
       <Link to="/login" className="btn btn-primary btn-sm">
         로그인하고 계속하기
       </Link>
     )
-  } else if (NO_RETRY_CODES.has(error.code) || !canRetry) {
-    action = null
+  } else if (canRetry && guide.retry !== 'none') {
+    action = (
+      <button type="button" className="btn btn-outline btn-sm" onClick={onRetry} disabled={left > 0}>
+        <Icon name="refresh" size={13} /> {left > 0 ? `${left}초 후 다시 질문` : '다시 질문하기'}
+      </button>
+    )
   }
   return (
     <div className="answer-error" role="alert">
       <div>
-        <strong>{error.partial ? '답변이 중간에 중단되었습니다' : '답변을 받지 못했습니다'}</strong>
-        <p>{error.message}</p>
-        {error.retryAfterSec !== null && <p className="faint">{error.retryAfterSec}초 후 다시 시도할 수 있습니다.</p>}
-        <p className="faint mono">{error.code}</p>
+        <strong>{error.partial ? '답변이 중간에 멈췄습니다' : '답변을 받지 못했습니다'}</strong>
+        <p>{guide.message}</p>
       </div>
       {action}
     </div>

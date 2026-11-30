@@ -1,7 +1,7 @@
 // Index status dashboard (docs/ui/screenshots/16, api-spec 5.1 · 5.2).
 
 import { useCallback, useEffect, useState } from 'react'
-import { fetchIndexStatus, triggerIngest } from '@/api/admin'
+import { fetchIndexStatus } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { ForbiddenView } from '@/components/admin/AdminLayout'
 import { useSources, versionTone } from '@/hooks/useSources'
@@ -157,14 +157,10 @@ function UsageSummary({ usage }: { usage: IndexStatusResponse['usageSummary'] })
 }
 
 export function AdminIndexPage(): JSX.Element {
-  const { sources: catalog } = useSources()
   const [data, setData] = useState<IndexStatusResponse | null>(null)
   const [checkedAt, setCheckedAt] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<ApiError | null>(null)
-  const [ingestLocked, setIngestLocked] = useState(false)
-  const [ingestMessage, setIngestMessage] = useState<string | null>(null)
-  const [pendingKey, setPendingKey] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -182,21 +178,6 @@ export function AdminIndexPage(): JSX.Element {
   useEffect(() => {
     void load()
   }, [load])
-
-  const ingest = async (sourceKey: string): Promise<void> => {
-    setPendingKey(sourceKey)
-    setIngestMessage(null)
-    try {
-      const res = await triggerIngest(sourceKey)
-      setIngestMessage(`수집을 시작했습니다 (run #${res.ingestRunId}). 진행 상태는 새로 고침으로 확인하세요.`)
-    } catch (err) {
-      // policy §9.2: FORBIDDEN_IN_PROFILE → 버튼 비활성
-      if (err instanceof ApiError && err.code === 'FORBIDDEN_IN_PROFILE') setIngestLocked(true)
-      setIngestMessage(err instanceof ApiError ? err.message : '재인덱싱을 시작하지 못했습니다.')
-    } finally {
-      setPendingKey(null)
-    }
-  }
 
   if (error?.code === 'FORBIDDEN') return <ForbiddenView />
 
@@ -231,29 +212,14 @@ export function AdminIndexPage(): JSX.Element {
               ))}
             </div>
 
+            {/* the ingest trigger API is P2 and not built yet (api-spec 5.2, QA round 1 note 3);
+                re-indexing runs from the server command instead of a button that would 404 */}
             <section className="admin-card">
-              <div className="admin-card-head">
-                <h2>재인덱싱</h2>
-                {ingestLocked && <span className="tag tag-danger">프로덕션 비활성</span>}
-              </div>
+              <h2>재인덱싱</h2>
               <p className="muted">
-                로컬·스테이징 환경에서만 수동 재인덱싱이 가능합니다. 운영 환경에서는 거절되며, 새 인덱스는 검증 후
-                관리자 명령으로 활성화됩니다.
+                재인덱싱은 화면에서 실행하지 않습니다. 로컬·스테이징 서버에서 <code>make ingest SOURCE=…</code>로 새
+                인덱스를 만들고, 검증이 끝나면 <code>make activate-index RUN=…</code>로 활성화합니다.
               </p>
-              <div className="ingest-actions">
-                {data.sources.map((s) => (
-                  <button
-                    key={s.sourceKey}
-                    type="button"
-                    className="btn btn-outline"
-                    disabled={ingestLocked || pendingKey !== null}
-                    onClick={() => void ingest(s.sourceKey)}
-                  >
-                    {pendingKey === s.sourceKey ? '요청 중…' : `${versionOf(s, catalog)} 재인덱싱`}
-                  </button>
-                ))}
-              </div>
-              {ingestMessage !== null && <p className="faint">{ingestMessage}</p>}
             </section>
 
             <UsageSummary usage={data.usageSummary} />

@@ -73,13 +73,13 @@ export function SourcePanel({ sources, streaming, activeRank }: SourcePanelProps
     <aside className="source-panel" aria-label="참고 문서">
       <header className="source-panel-head">
         <Icon name="file" size={15} />
-        <span>참고 문서{streaming ? ' (meta)' : ''}</span>
+        <span>참고 문서</span>
         <span className="source-count">{sources.length}</span>
       </header>
       <div className="source-panel-body">
         {streaming && (
           <div className="source-status">
-            <Icon name="check" size={12} /> 출처 로드 완료 · 답변 생성 중
+            <span className="spinner" /> 출처를 먼저 보여 드리고, 답변을 만드는 중입니다
           </div>
         )}
         {sources.map((s) => (

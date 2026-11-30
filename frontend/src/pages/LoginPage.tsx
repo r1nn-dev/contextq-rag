@@ -53,8 +53,8 @@ export function LoginPage(): JSX.Element {
         <Link to="/" className="auth-brand">
           <LogoMark /> ContextQ-RAG
         </Link>
-        <h1>다시 돌아오셨군요</h1>
-        <p className="subtitle">계속하려면 로그인하세요</p>
+        <h1>로그인</h1>
+        <p className="subtitle">대화 이력과 비교 모드는 로그인한 뒤 쓸 수 있습니다.</p>
 
         {notice !== null && (
           <div className="form-alert info" role="status">
