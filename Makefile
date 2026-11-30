@@ -2,7 +2,7 @@
 # Shortcut commands for local development.
 # Prerequisites: Docker Desktop, uv, node/npm, lefthook
 
-.PHONY: up down logs demo-check ingest activate-index rollback-index smoke-index snapshot-index restore-index eval eval-check eval-tau eval-abstain test hooks help
+.PHONY: up down logs demo-check cleanup-check-accounts ingest activate-index rollback-index smoke-index snapshot-index restore-index eval eval-check eval-tau eval-abstain test hooks help
 
 # --- Docker Compose -------------------------------------------------------
 
@@ -22,27 +22,35 @@ logs: ## Tail container logs
 demo-check: ## Pre-demo status check (containers, health, sources, 1 guest question). Usage: make demo-check [ARGS=--no-llm]
 	bash scripts/demo-check.sh $(ARGS)
 
+cleanup-check-accounts: ## Delete check/QA accounts (*@example.com) and their conversations from the local DB. Usage: make cleanup-check-accounts [APPLY=1]
+	bash scripts/cleanup-check-accounts.sh $(if $(APPLY),--apply,)
+
+# --- Host CLI (index build, eval) -------------------------------------------
+# ai-server settings read only the env file in ai-server/. Host commands load the repo-root env file
+# too (DB access, OpenAI key) when it exists; values already in the shell win.
+AI_CLI = cd ai-server && uv run $(if $(wildcard .env),--env-file ../.env,)
+
 # --- Index build (offline, local·staging only — ADR-005) ------------------
 # Requires INGEST_ENABLED=true and APP_PROFILE != prod; DB migrated (alembic upgrade head).
 
 ingest: ## Build a new index run for one source. Usage: make ingest SOURCE=langchain_v1x [STRATEGY=A|B|C] [COMMIT=<40-char sha>]
-	cd ai-server && uv run python -m src.ingest.cli ingest --source $(SOURCE) $(if $(STRATEGY),--strategy $(STRATEGY),) $(if $(COMMIT),--commit $(COMMIT),)
+	$(AI_CLI) python -m src.ingest.cli ingest --source $(SOURCE) $(if $(STRATEGY),--strategy $(STRATEGY),) $(if $(COMMIT),--commit $(COMMIT),)
 
 activate-index: ## Activate a READY run (READY -> ACTIVE, pointer swap). Usage: make activate-index RUN=<id>
-	cd ai-server && uv run python -m src.ingest.cli activate --run $(RUN)
+	$(AI_CLI) python -m src.ingest.cli activate --run $(RUN)
 
 rollback-index: ## Roll back to the previous SUPERSEDED run (1 generation). Usage: make rollback-index SOURCE=<key>
-	cd ai-server && uv run python -m src.ingest.cli rollback --source $(SOURCE)
+	$(AI_CLI) python -m src.ingest.cli rollback --source $(SOURCE)
 
 smoke-index: ## Re-run smoke questions on ACTIVE runs with configs/rag.yaml τ (read-only). Usage: make smoke-index [SOURCE=<key>]
-	cd ai-server && uv run python -m src.ingest.cli smoke $(if $(SOURCE),--source $(SOURCE),)
+	$(AI_CLI) python -m src.ingest.cli smoke $(if $(SOURCE),--source $(SOURCE),)
 
 snapshot-index: ## Export a READY/ACTIVE/SUPERSEDED run to snapshot-{source}-run{id}.tar.gz (+ .sha256). Usage: make snapshot-index RUN=<id> [OUT=<dir>]
-	cd ai-server && uv run python -m src.ingest.cli snapshot --run $(RUN) $(if $(OUT),--out $(OUT),)
+	$(AI_CLI) python -m src.ingest.cli snapshot --run $(RUN) $(if $(OUT),--out $(OUT),)
 
 # All profiles (prod included): RESTORING -> checksum -> VALIDATING -> READY -> ACTIVE (policy §4.5).
 restore-index: ## Restore a snapshot with its run id, validate it and activate it. Usage: make restore-index SNAPSHOT=<path relative to ai-server/ or absolute>
-	cd ai-server && uv run python -m src.ingest.cli restore --snapshot $(SNAPSHOT) --activate
+	$(AI_CLI) python -m src.ingest.cli restore --snapshot $(SNAPSHOT) --activate
 
 # --- Evaluation (docs/experiments/evaluation.md §4) -----------------------
 # Needs DB (ACTIVE pointers), CHROMA_DATA_DIR index, OPENAI_API_KEY for query embeddings.
@@ -50,16 +58,16 @@ restore-index: ## Restore a snapshot with its run id, validate it and activate i
 # per strategy (A, B, C) and source: build them first with `make ingest STRATEGY=...`.
 
 eval: ## Run retrieval eval -> eval/results/{E1,E2}/. Usage: make eval [EXP="E1 E2"] [CONDITIONS="N F C"]
-	cd ai-server && uv run python -m src.eval.run --exp $(or $(EXP),E1 E2) $(if $(CONDITIONS),--conditions $(CONDITIONS),)
+	$(AI_CLI) python -m src.eval.run --exp $(or $(EXP),E1 E2) $(if $(CONDITIONS),--conditions $(CONDITIONS),)
 
 eval-check: ## Validate eval question sets (schema, v1 composition, review status)
-	cd ai-server && uv run python -m src.eval.run --check
+	$(AI_CLI) python -m src.eval.run --check
 
 eval-tau: ## Decide per-source NO_CONTEXT τ from E1 results (decision_rules §3)
-	cd ai-server && uv run python -m src.eval.tau
+	$(AI_CLI) python -m src.eval.tau
 
 eval-abstain: ## Two-stage NO_CONTEXT measurement: τ block + LLM_ABSTAIN (real LLM, ~50 calls)
-	cd ai-server && uv run python -m src.eval.abstain
+	$(AI_CLI) python -m src.eval.abstain
 
 # --- Tests ----------------------------------------------------------------
 

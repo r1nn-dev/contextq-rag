@@ -58,6 +58,8 @@ python_version = "3.12"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+# 기본 임시 폴더(OS 임시 디렉터리의 pytest-of-<user>)는 Windows에서 권한 오류가 난다 → 저장소 안 무시 폴더
+addopts = "--basetemp=.pytest_tmp"
 markers = [
     "llm: calls real LLM API (excluded from CI, incurs cost)",
     "eval: runs RAGAS evaluation metrics (excluded from CI, incurs cost)",

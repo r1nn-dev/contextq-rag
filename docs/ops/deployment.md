@@ -104,10 +104,12 @@ HTTPS 도메인이 없어 v0.3은 로컬 Docker Compose로 시연한다(2026-11-
 | `make down` | 위 명령에서 `up -d --build` 대신 `down` |
 | `make logs` | `docker compose -p contextq logs -f` |
 | `make demo-check` | `bash scripts/demo-check.sh` |
-| `make snapshot-index RUN=<id>` | `cd ai-server && uv run python -m src.ingest.cli snapshot --run <id>` |
-| `make restore-index SNAPSHOT=<path>` | `cd ai-server && uv run python -m src.ingest.cli restore --snapshot <path> --activate` |
+| `make cleanup-check-accounts [APPLY=1]` | `bash scripts/cleanup-check-accounts.sh [--apply]` |
+| `make snapshot-index RUN=<id>` | `cd ai-server && uv run --env-file ../.env python -m src.ingest.cli snapshot --run <id>` |
+| `make restore-index SNAPSHOT=<path>` | `cd ai-server && uv run --env-file ../.env python -m src.ingest.cli restore --snapshot <path> --activate` |
 
-- 인덱스 CLI(스냅샷·복원)는 호스트에서 돌고 `ai-server/`의 환경 파일만 읽는다. 루트 환경 파일의 DB 접속 값을 셸에 올린 뒤 실행한다: `(set -a; . ../.env; set +a; uv run python -m src.ingest.cli …)` (`ai-server/`에서, 값은 출력하지 않는다).
+- 인덱스·평가 CLI는 호스트에서 돈다. ai-server 설정은 `ai-server/`의 환경 파일만 읽으므로, Makefile이 루트 환경 파일이 있으면 `uv run --env-file ../.env`로 함께 불러온다(셸에 이미 있는 값이 우선). 직접 실행할 때도 같은 옵션을 붙인다.
+- 점검용 계정 정리(`make cleanup-check-accounts`): 시연 점검·QA가 만든 `example.com` 점검 계정(`demo-check-`·`demo-ui-`·`demo-exp-`·`qa-`·`rl-`)과 그 대화·토큰 기록을 지운다. 기본은 대상 수만 보여 주고 `APPLY=1`일 때 한 트랜잭션에서 지운다. backend가 prod 프로필이면 실행하지 않는다.
 
 **시연 전날**
 
