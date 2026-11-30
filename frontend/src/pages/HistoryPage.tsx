@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { fetchConversations } from '@/api/conversations'
 import { ApiError } from '@/api/http'
+import { Icon } from '@/components/common/Icon'
 import { ConversationTag } from '@/components/layout/RecentConversations'
 import { isRecord } from '@/types/api'
 import type { ConversationSummary } from '@/types/conversation'
@@ -102,7 +103,7 @@ export function HistoryPage(): JSX.Element {
         )}
         {!loading && items.length === 0 && error === null && (
           <div className="center-fill">
-            <div className="emoji">🗂️</div>
+            <Icon name="folder" size={28} className="state-icon" />
             <h2>아직 대화가 없습니다</h2>
             <Link to="/chat" className="btn btn-primary btn-sm">
               새 대화 시작하기

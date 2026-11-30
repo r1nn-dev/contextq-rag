@@ -17,7 +17,6 @@ interface StartPanelProps {
 export function StartPanel({ sources, sourceKey, onSource, mode, onMode, compareHint }: StartPanelProps): JSX.Element {
   return (
     <div className="center-fill start-panel">
-      <div className="emoji">⚡</div>
       <h2>버전을 선택하고 시작하세요</h2>
       <p className="muted">질문할 버전과 답변 모드를 선택하세요.</p>
 

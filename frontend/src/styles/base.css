@@ -1,30 +1,98 @@
-/* Design tokens taken from docs/ui/landing.html :root */
+/* Design tokens — docs/ui/design.md §2 (light: presentation blue indigo, dark: earlier screens).
+   The OS setting decides until the theme toggle sets <html data-theme> for this page load. */
 :root {
+  --bg: #ffffff;
+  --sidebar-bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f4f6fb;
+  --tint: #e6eaf4;
+  --border: #e1e5f0;
+  --border-2: #cdd3e6;
+  --text: #1b2347;
+  --text-2: #4b5574;
+  --text-3: #7d84a0;
+  --label: #4a5893;
+  --navy: #28356b;
+  --navy-hover: #344383;
+  --on-navy: #ffffff;
+  --accent: #4f63c9;
+  --accent-dim: #e1e6f8;
+  --accent-line: #c9d1f0;
+  --ok: #2f7d5b;
+  --ok-dim: #e2f1ea;
+  --warn: #946200;
+  --warn-dim: #f7eedb;
+  --danger: #b4383b;
+  --danger-dim: #f8e4e4;
+  --backdrop: rgba(27, 35, 71, 0.45);
+  color-scheme: light;
+  --code-bg: #1f2329;
+  --code-text: #abb2bf;
+  --code-tag-bg: #2a2f37;
+  --code-tag-text: #c9d1d9;
+  --sans: 'Noto Sans KR', 'Noto Sans', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  --mono: Consolas, 'D2Coding', ui-monospace, monospace;
+  --r: 8px;
+  --r-sm: 6px;
+  --sidebar-w: 280px;
+  --panel-w: 300px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0f1b;
+    --sidebar-bg: #131629;
+    --surface: #1a1e32;
+    --surface-2: #1f2438;
+    --tint: #252b45;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-2: rgba(255, 255, 255, 0.12);
+    --text: #e8ecff;
+    --text-2: #a3abcf;
+    --text-3: #7880a3;
+    --label: #a3add0;
+    --navy: #2e3b78;
+    --navy-hover: #3a4890;
+    --on-navy: #ffffff;
+    --accent: #7383f5;
+    --accent-dim: rgba(115, 131, 245, 0.16);
+    --accent-line: rgba(115, 131, 245, 0.35);
+    --ok: #4ade80;
+    --ok-dim: rgba(74, 222, 128, 0.12);
+    --warn: #fbbf24;
+    --warn-dim: rgba(251, 191, 36, 0.14);
+    --danger: #f87171;
+    --danger-dim: rgba(248, 113, 113, 0.14);
+    --backdrop: rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
   --bg: #0d0f1b;
   --sidebar-bg: #131629;
   --surface: #1a1e32;
   --surface-2: #1f2438;
-  --code-bg: #0b0d17;
+  --tint: #252b45;
   --border: rgba(255, 255, 255, 0.08);
   --border-2: rgba(255, 255, 255, 0.12);
-  --accent: #5b6cf7;
-  --accent-dim: rgba(91, 108, 247, 0.15);
-  --accent-hover: #6b7cf8;
-  --green: #4ade80;
-  --green-dim: rgba(74, 222, 128, 0.12);
-  --yellow: #fbbf24;
-  --yellow-dim: rgba(251, 191, 36, 0.14);
-  --red: #f87171;
-  --red-dim: rgba(248, 113, 113, 0.14);
   --text: #e8ecff;
-  --text-2: #9ba3c8;
-  --text-3: #5a6080;
-  --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
-  --sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --r: 8px;
-  --r-lg: 12px;
-  --sidebar-w: 288px;
-  --panel-w: 280px;
+  --text-2: #a3abcf;
+  --text-3: #7880a3;
+  --label: #a3add0;
+  --navy: #2e3b78;
+  --navy-hover: #3a4890;
+  --on-navy: #ffffff;
+  --accent: #7383f5;
+  --accent-dim: rgba(115, 131, 245, 0.16);
+  --accent-line: rgba(115, 131, 245, 0.35);
+  --ok: #4ade80;
+  --ok-dim: rgba(74, 222, 128, 0.12);
+  --warn: #fbbf24;
+  --warn-dim: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-dim: rgba(248, 113, 113, 0.14);
+  --backdrop: rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
@@ -46,6 +114,9 @@ body {
   color: var(--text);
   font-size: 15px;
   line-height: 1.6;
+  /* break Korean text between words, not inside them */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -54,7 +125,7 @@ a {
   text-decoration: none;
 }
 a:hover {
-  color: var(--accent-hover);
+  text-decoration: underline;
 }
 
 button,
@@ -92,25 +163,29 @@ pre {
   white-space: nowrap;
 }
 
-/* ── buttons ── */
+/* ── buttons (design.md §4: primary = navy fill, secondary = outline) ── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 9px 16px;
-  border-radius: var(--r);
+  padding: 8px 16px;
+  border-radius: var(--r-sm);
   font-size: 14px;
   font-weight: 600;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
+.btn:hover {
+  text-decoration: none;
+}
 .btn-primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--navy);
+  color: var(--on-navy);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--navy-hover);
+  color: var(--on-navy);
 }
 .btn-primary:disabled {
   background: var(--surface-2);
@@ -119,9 +194,11 @@ pre {
 .btn-outline {
   border: 1px solid var(--border-2);
   color: var(--text);
+  background: var(--surface);
 }
 .btn-outline:hover:not(:disabled) {
-  background: var(--surface);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .btn-outline:disabled {
   color: var(--text-3);
@@ -132,19 +209,36 @@ pre {
 .btn-ghost:hover {
   color: var(--text);
 }
+.btn-ghost:disabled {
+  opacity: 0.45;
+}
 .btn-block {
   width: 100%;
 }
 .btn-sm {
-  padding: 6px 12px;
+  padding: 5px 12px;
   font-size: 13px;
 }
 .btn-lg {
-  padding: 12px 24px;
+  padding: 11px 22px;
   font-size: 15px;
 }
 
-/* ── version / mode tags ── */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.icon-btn:hover {
+  background: var(--tint);
+  color: var(--text);
+}
+
+/* ── tags (version / state labels, design.md §4) ── */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -153,32 +247,33 @@ pre {
   border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--mono);
   line-height: 1.6;
   white-space: nowrap;
+  background: var(--tint);
+  color: var(--label);
 }
 .tag-plain {
-  font-family: var(--sans);
   font-weight: 500;
+  background: transparent;
   border: 1px solid var(--border-2);
   color: var(--text-2);
 }
 .tag-muted {
-  font-family: var(--sans);
   background: var(--surface-2);
   color: var(--text-2);
 }
+/* version colour by catalog position (UI-01): first = warn hue, second = ok hue, others = label */
 .tone-a {
-  --tone: var(--yellow);
-  --tone-dim: var(--yellow-dim);
+  --tone: var(--warn);
+  --tone-dim: var(--warn-dim);
 }
 .tone-b {
-  --tone: var(--green);
-  --tone-dim: var(--green-dim);
+  --tone: var(--ok);
+  --tone-dim: var(--ok-dim);
 }
 .tone-c {
-  --tone: var(--accent);
-  --tone-dim: var(--accent-dim);
+  --tone: var(--label);
+  --tone-dim: var(--tint);
 }
 .tag.tone-a,
 .tag.tone-b,
@@ -187,47 +282,44 @@ pre {
   color: var(--tone);
 }
 .tag-danger {
-  background: var(--red-dim);
-  color: var(--red);
+  background: var(--danger-dim);
+  color: var(--danger);
 }
 .tag-ok {
-  background: var(--green-dim);
-  color: var(--green);
+  background: var(--ok-dim);
+  color: var(--ok);
 }
 .tag-warn {
-  background: var(--yellow-dim);
-  color: var(--yellow);
+  background: var(--warn-dim);
+  color: var(--warn);
 }
 
-/* ── chips (selectable pills) ── */
+/* ── chips (selectable pills: outline, navy fill when selected) ── */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 5px 14px;
   border-radius: 100px;
   border: 1px solid var(--border-2);
+  background: var(--surface);
   font-size: 14px;
-  color: var(--text);
-  transition: background 0.15s, border-color 0.15s;
+  color: var(--text-2);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .chip:hover:not(:disabled) {
-  background: var(--surface);
+  border-color: var(--label);
+  color: var(--text);
 }
 .chip[aria-pressed='true'] {
-  border-color: var(--tone, var(--accent));
-  background: var(--tone-dim, var(--accent-dim));
-  color: var(--tone, var(--accent));
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--on-navy);
 }
 .chip:disabled {
   color: var(--text-3);
-  border-color: transparent;
-}
-.chip-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tone, var(--accent));
+  background: transparent;
+  border-color: var(--border);
 }
 
 /* ── misc ── */
@@ -235,8 +327,8 @@ pre {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid var(--accent-dim);
-  border-top-color: var(--accent);
+  border: 2px solid var(--tint);
+  border-top-color: var(--label);
   animation: spin 0.8s linear infinite;
   flex-shrink: 0;
 }
@@ -257,11 +349,12 @@ pre {
 }
 
 .field-error {
-  color: var(--red);
+  color: var(--danger);
   font-size: 12px;
   margin-top: 4px;
 }
 
+/* empty / loading states: a line icon at most, no emoji (design.md §6) */
 .center-fill {
   flex: 1;
   display: flex;
@@ -272,9 +365,9 @@ pre {
   gap: 8px;
   padding: 32px;
 }
-.center-fill .emoji {
-  font-size: 44px;
-  line-height: 1.2;
+.center-fill .state-icon {
+  color: var(--label);
+  margin-bottom: 4px;
 }
 .center-fill h2 {
   font-size: 17px;
@@ -284,16 +377,35 @@ pre {
 .form-alert {
   padding: 10px 12px;
   margin-bottom: 16px;
-  border-radius: var(--r);
+  border-radius: var(--r-sm);
   font-size: 13px;
-  background: var(--red-dim);
-  color: var(--red);
+  background: var(--danger-dim);
+  color: var(--danger);
 }
 .form-alert.info {
-  background: var(--yellow-dim);
-  color: var(--yellow);
+  background: var(--tint);
+  color: var(--text-2);
 }
 
-.btn-ghost:disabled {
-  opacity: 0.45;
+/* bars (guest usage, admin daily usage): flat label colour on a tint track */
+meter {
+  appearance: none;
+  border-radius: 2px;
+  background: var(--tint);
+}
+meter::-webkit-meter-bar {
+  border: none;
+  border-radius: 2px;
+  background: var(--tint);
+  height: 100%;
+}
+meter::-webkit-meter-optimum-value,
+meter::-webkit-meter-suboptimum-value,
+meter::-webkit-meter-even-less-good-value {
+  border-radius: 2px;
+  background: var(--label);
+}
+meter::-moz-meter-bar {
+  border-radius: 2px;
+  background: var(--label);
 }

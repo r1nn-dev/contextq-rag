@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import { Logo } from '@/components/common/Logo'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useAuth } from '@/hooks/useAuth'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
 
@@ -10,14 +11,10 @@ export function GuestQuotaCard(): JSX.Element {
   return (
     <div className="guest-card">
       <div className="guest-card-title">게스트 모드</div>
-      <div className="quota-dots" aria-hidden="true">
-        {Array.from({ length: limit }, (_, i) => (
-          <span key={i} className={i < used ? 'quota-dot used' : 'quota-dot'} />
-        ))}
-      </div>
       <div className="guest-card-count">
-        {limit}회 중 {used}회 사용
+        질문 {limit}회 중 {used}회 사용
       </div>
+      <meter className="quota-bar" min={0} max={limit} value={used} aria-hidden="true" />
     </div>
   )
 }
@@ -60,9 +57,12 @@ export function Sidebar({ children }: { children?: ReactNode }): JSX.Element {
 
   return (
     <aside className="sidebar">
-      <Link to="/" className="sidebar-logo">
-        <Logo subtitle="RAG Q&A Platform" />
-      </Link>
+      <div className="sidebar-top">
+        <Link to="/" className="sidebar-logo">
+          <Logo subtitle="버전별 공식 문서 Q&A" />
+        </Link>
+        <ThemeToggle />
+      </div>
       <div className="sidebar-body">
         <button
           type="button"

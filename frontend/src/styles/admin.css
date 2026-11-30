@@ -15,12 +15,13 @@
   color: var(--text-2);
 }
 .admin-nav-item:hover {
-  background: var(--surface);
+  background: var(--tint);
   color: var(--text);
+  text-decoration: none;
 }
 .admin-nav-item.active {
-  background: #24294a;
-  color: var(--text);
+  background: var(--navy);
+  color: var(--on-navy);
 }
 
 .admin-page {
@@ -44,7 +45,7 @@
 }
 .admin-card {
   padding: 20px;
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
   border: 1px solid var(--border-2);
   background: var(--surface);
   display: flex;
@@ -73,7 +74,7 @@
   grid-template-columns: repeat(4, 1fr);
 }
 .stat-grid dt {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .stat-grid dd {
@@ -90,13 +91,13 @@
   font-weight: 500;
 }
 .delta.up {
-  color: var(--green);
+  color: var(--ok);
 }
 .delta.down {
-  color: var(--red);
+  color: var(--danger);
 }
 .sha {
-  color: var(--tone, var(--accent));
+  color: var(--tone, var(--label));
 }
 
 .run-list {
@@ -142,11 +143,19 @@
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
+/* navy header row (design.md §4 table) */
 .usage-table thead th,
 .admin-table thead th {
   font-size: 12px;
-  font-weight: 500;
-  color: var(--text-3);
+  font-weight: 700;
+  background: var(--navy);
+  color: var(--on-navy);
+  border-bottom: none;
+}
+.usage-table tbody th,
+.admin-table tbody td:first-child {
+  color: var(--text);
+  font-weight: 600;
 }
 .bar-col {
   width: 30%;

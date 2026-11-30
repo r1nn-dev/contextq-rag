@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon } from '@/components/common/Icon'
 import '@/styles/auth.css'
 
 interface GuestLimitModalProps {
@@ -30,7 +31,7 @@ export function GuestLimitModal({ code, onClose }: GuestLimitModalProps): JSX.El
         aria-labelledby="guest-limit-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="emoji">🔒</div>
+        <Icon name="lock" size={28} className="state-icon" />
         <h2 id="guest-limit-title">{sessionLimit ? '게스트 이용이 잠시 제한되었습니다' : '게스트 질문 한도 도달'}</h2>
         <p>
           {sessionLimit

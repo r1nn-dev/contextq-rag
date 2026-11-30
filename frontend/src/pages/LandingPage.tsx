@@ -1,44 +1,35 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
-import { frameworkName, useSources } from '@/hooks/useSources'
+import { ThemeToggle } from '@/components/common/ThemeToggle'
+import { frameworkName, useSources, versionTone } from '@/hooks/useSources'
+import '@/styles/chat.css'
 import '@/styles/landing.css'
 
+// Plain descriptions of what the service does (design.md §6: no hype, no emoji, Korean labels).
 const FEATURES = [
   {
-    icon: '🔀',
-    title: '버전 격리 컬렉션',
-    body: '버전별 공식 문서를 별도 컬렉션으로 분리합니다. 버전 간 오염 없이 질문하는 버전에 맞는 답변을 제공합니다.',
-    tag: 'RAG 아키텍처',
-    tagClass: 'tone-c',
+    title: '버전별 문서 분리',
+    body: '버전마다 공식 문서를 따로 색인합니다. 질문한 버전의 문서에서만 검색하므로 다른 버전의 API가 답에 섞이지 않습니다.',
   },
   {
-    icon: '📎',
-    title: '출처 추적 (Source Attribution)',
-    body: '모든 답변에 참조한 공식 문서 링크를 첨부합니다. 답변 생성 전에 출처를 먼저 보여 줘 근거를 바로 확인할 수 있습니다.',
-    tag: '신뢰성',
-    tagClass: 'tag-ok',
+    title: '출처 먼저 표시',
+    body: '답변을 만들기 전에 참고한 문서를 먼저 보여 줍니다. 본문의 인용 번호를 누르면 해당 문서와 수집 시점을 확인할 수 있습니다.',
   },
   {
-    icon: '⚠️',
-    title: 'NO_CONTEXT 감지',
-    body: '관련 문서의 유사도가 임계값보다 낮으면 LLM을 호출하지 않고 "관련 문서 없음"을 반환합니다. 근거 없는 답변을 원천 차단합니다.',
-    tag: '정확도',
-    tagClass: 'tag-warn',
+    title: '근거가 없으면 답하지 않음',
+    body: '질문과 가까운 문서를 찾지 못하면 답변을 만들지 않고 그 사실을 알립니다. 문서에 없는 내용을 지어내지 않습니다.',
   },
   {
-    icon: '⚖️',
-    title: '비교 모드 (Compare Mode)',
-    body: '같은 질문에 대한 두 버전의 답변을 나란히 비교합니다. 마이그레이션 작업 시 버전 간 차이를 한눈에 파악할 수 있습니다.',
-    tag: '마이그레이션',
-    tagClass: 'tone-c',
+    title: '두 버전 비교',
+    body: '같은 질문을 두 버전 문서에 함께 묻고 결과를 나란히 보여 줍니다. 버전을 옮길 때 달라진 점을 확인할 수 있습니다.',
   },
 ] as const
 
 export function LandingPage(): JSX.Element {
   const { sources } = useSources()
-  const framework = frameworkName(sources) ?? '기술 문서'
+  const framework = frameworkName(sources) ?? '기술'
   const labels = sources.map((s) => s.versionLabel).join(' · ')
-  const demoLabel = sources.length > 0 ? sources[sources.length - 1].versionLabel : '…'
+  const demo = sources.length > 0 ? sources[sources.length - 1] : null
 
   return (
     <div className="landing">
@@ -48,8 +39,9 @@ export function LandingPage(): JSX.Element {
         </Link>
         <span className="spacer" />
         <a href="#features" className="btn btn-ghost btn-sm">
-          기능 소개
+          기능
         </a>
+        <ThemeToggle />
         <Link to="/login" className="btn btn-outline btn-sm">
           로그인
         </Link>
@@ -60,71 +52,66 @@ export function LandingPage(): JSX.Element {
 
       <section className="hero">
         <div>
-          <span className="hero-badge">🔀 Version-Aware RAG</span>
-          <h1>
-            {framework} 버전 충돌,
-            <br />더 이상 <em>삽질</em>하지 마세요
-          </h1>
+          <div className="hero-label">
+            {framework} {labels !== '' ? labels : ''} 공식 문서 Q&amp;A
+          </div>
+          <h1>질문한 버전의 공식 문서로만 답합니다</h1>
           <p className="hero-lead">
-            {labels !== '' ? `${labels} ` : ''}공식 문서를 버전별로 격리하여
-            <br />
-            정확한 답변을 제공하는 AI 개발 학습 플랫폼
+            버전마다 공식 문서를 나눠 색인하고, 답변마다 근거 문서를 함께 보여 줍니다. 근거가 부족하면 답하지
+            않습니다.
           </p>
           <div className="hero-actions">
             <Link to="/chat" className="btn btn-primary btn-lg">
-              지금 시작하기
+              질문하기
             </Link>
             <a href="#features" className="btn btn-outline btn-lg">
-              더 알아보기 →
+              기능 보기
             </a>
           </div>
-          <div className="hero-checks">
-            <span>✓ 게스트 5회 무료</span>
-            <span>✓ 출처 문서 첨부</span>
-            <span>✓ 버전 비교 모드</span>
-          </div>
+          <p className="hero-note">로그인하지 않아도 5회까지 질문할 수 있습니다.</p>
         </div>
 
-        <div className="terminal" aria-hidden="true">
-          <div className="terminal-bar">
-            <i />
-            <i />
-            <i />
-            ContextQ — {framework} Q&amp;A
+        {/* a static example in the same form as the chat screen (design.md §6-5) */}
+        <figure className="sample" aria-label="답변 예시">
+          <div className="sample-head">
+            {demo !== null && <span className={`tag ${versionTone(sources, demo.sourceKey)}`}>{demo.versionLabel}</span>}
+            <span className="tag tag-plain">단일 모드</span>
           </div>
-          <div className="terminal-body">
-            <div>
-              <span className="dim">버전 선택 →</span> <span className="tag tone-b">{demoLabel}</span>
+          <div className="sample-body">
+            <div className="user-bubble">run()과 invoke()의 차이가 뭐야?</div>
+            <div className="sample-answer">
+              <p>
+                invoke()는 체인과 모델에 공통인 실행 메서드입니다<sup className="cite">[1]</sup>. run()은 이전 체인
+                방식의 메서드이고, 새 코드에서는 invoke()를 씁니다<sup className="cite">[2]</sup>.
+              </p>
             </div>
-            <div>
-              <span className="k">질문:</span> run()과 invoke() 메서드의 차이가 뭐야?
-            </div>
-            <div className="dim">── 참고 문서 로드 중 ──</div>
-            <div>📄 LCEL Primitives — Invoke</div>
-            <div>📄 Migration Guide — run() to invoke()</div>
-            <div>📄 BaseLLM API Reference</div>
-            <div>
-              <span className="k">답변:</span> invoke()는 Runnable 표준 메서드로…
-            </div>
-            <span className="terminal-cursor" />
+            <ol className="sample-sources">
+              <li>
+                <span className="source-rank">[1]</span> Runnable 인터페이스 — invoke
+              </li>
+              <li>
+                <span className="source-rank">[2]</span> 마이그레이션 가이드 — run()에서 invoke()로
+              </li>
+            </ol>
           </div>
-        </div>
+          <figcaption className="faint">예시 화면</figcaption>
+        </figure>
       </section>
 
       <section className="features" id="features">
-        <div className="eyebrow">CORE FEATURES</div>
-        <h2>왜 ContextQ인가?</h2>
-        <p className="muted">{framework} 버전 혼용으로 발생하는 혼란을 구조적으로 해결합니다</p>
-        <div className="features-grid">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="feature-card">
-              <div className="feature-icon">{f.icon}</div>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-              <span className={`tag tag-plain ${f.tagClass}`}>{f.tag}</span>
-            </article>
+        <h2>주요 기능</h2>
+        <p className="muted">버전이 섞여 생기는 잘못된 답을 줄이기 위한 장치입니다.</p>
+        <ol className="features-grid">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="feature-card">
+              <span className="feature-no">{i + 1}</span>
+              <div>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     </div>
   )

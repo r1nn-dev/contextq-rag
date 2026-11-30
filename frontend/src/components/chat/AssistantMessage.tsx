@@ -64,7 +64,7 @@ export function NoContextCard({
       <p>질문과 관련된 {versionLabel} 공식 문서를 찾지 못했습니다.</p>
       <p>{NO_CONTEXT_REASON[reason ?? ''] ?? '근거 문서가 없어 답변을 생성하지 않았습니다.'}</p>
       {reason !== null && reason !== undefined && <pre className="no-context-code">status: NO_CONTEXT · reason: {reason}</pre>}
-      <div className="faint">💡 다른 질문을 시도해보세요:</div>
+      <div className="faint">다른 질문을 시도해보세요</div>
       <div className="suggestions">
         {NO_CONTEXT_SUGGESTIONS.map((q) => (
           <button key={q} type="button" className="chip" onClick={() => onSuggest(q)}>

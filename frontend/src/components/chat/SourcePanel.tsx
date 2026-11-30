@@ -39,8 +39,10 @@ function SourceCard({ source, active }: { source: PanelSource; active: boolean }
 
   return (
     <article ref={ref} className={active ? 'source-card active' : 'source-card'}>
-      <div className={`source-rank ${source.tone}`}>[{String(source.rank)}]</div>
-      <div className="source-title">{title}</div>
+      <div className="source-head">
+        <span className="source-rank">[{String(source.rank)}]</span>
+        <span className="source-title">{title}</span>
+      </div>
       <div className="source-host">
         {hostOf(source.siteUrl)} <span className={`tag ${source.tone}`}>{source.versionLabel}</span>
       </div>
