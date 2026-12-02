@@ -434,7 +434,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | nginx | 인증 구역: 로그인·회원가입 IP당 | 10 req/분, burst 5 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
 | nginx | 세션 구역: 토큰 갱신·로그아웃 IP당 | 30 req/분, burst 20 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
 | nginx | `/api/v1/chat/**` IP당 | 30 req/분, burst 10 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
-| nginx | 그 외 `/api/**` IP당 (내 정보 조회 포함) | 120 req/분, burst 30 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
+| nginx | 그 외 `/api/**` IP당 (내 정보 조회 포함) | 120 req/분, burst 80 | `RATE_LIMITED`(429) + `Retry-After` | nginx `limit_req` |
 | backend | 게스트 세션 | 5회/24시간 | `GUEST_QUOTA_EXCEEDED` | PostgreSQL |
 | backend | 게스트 신규 세션 IP당 | 30개/시간 | `GUEST_SESSION_LIMIT` | PostgreSQL |
 | backend | 로그인 사용자 분당 | 10 질문 | `RATE_LIMITED` + `Retry-After` | 메모리 토큰 버킷 |

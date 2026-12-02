@@ -39,4 +39,20 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // the saved theme is the one value allowed in localStorage (frontend/AGENTS.md §1, design.md §5)
+    files: ['src/hooks/useTheme.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'EventSource', message: SSE_MESSAGE },
+        { name: 'sessionStorage', message: STORAGE_MESSAGE },
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'EventSource', message: SSE_MESSAGE },
+        { object: 'window', property: 'sessionStorage', message: STORAGE_MESSAGE },
+      ],
+    },
+  },
 )

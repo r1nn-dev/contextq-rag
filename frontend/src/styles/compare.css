@@ -1,43 +1,66 @@
-/* Compare mode (docs/ui/screenshots/12, 13; design.md §4 table) */
+/* Compare mode (docs/ui/screenshots/12, 13; design.md §4.2 비교 결과, §4 흰 카드·표) */
 .answer-group.wide {
   max-width: 100%;
   width: 100%;
 }
+/* the compare answer is a stack of cards, so the wrapper itself draws no box */
 .answer-group.wide .answer {
   width: 100%;
   padding: 0;
-  overflow: hidden;
+  border: none;
+  background: transparent;
 }
 .answer-group.wide .answer-foot {
-  margin: 0;
-  padding: 10px 16px;
+  margin: 10px 2px 0;
+  padding: 0;
+  border-top: none;
 }
 
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .compare-grid {
   display: grid;
   /* minmax(0, …) lets a wide code block scroll inside its column instead of widening the grid */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
 }
-.compare-side + .compare-side {
-  border-left: 1px solid var(--border-2);
+
+.compare-card {
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+  min-width: 0;
+  overflow: hidden;
 }
-.compare-side-head {
+.compare-card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 10px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
-  font-size: 13px;
 }
-.compare-side-head .spacer {
-  flex: 1;
+.compare-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
 }
-.compare-side-body {
-  padding: 16px;
+.compare-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.compare-card-body {
+  padding: 16px 18px 18px;
   min-width: 0;
+  font-size: 15px;
+  line-height: 1.7;
 }
 .compare-empty {
+  margin: 0;
   color: var(--text-2);
   font-size: 14px;
 }
@@ -46,52 +69,45 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
-}
-.compare-changes caption {
-  caption-side: top;
-  text-align: left;
-  padding: 14px 16px 8px;
-  font-weight: 700;
-  color: var(--text);
-  border-top: 1px solid var(--border-2);
+  line-height: 1.6;
+  table-layout: fixed;
 }
 .compare-changes th,
 .compare-changes td {
-  padding: 10px 16px;
+  padding: 12px 18px;
   border-top: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
 }
-/* navy header row with white text */
+/* navy header row with white text (design.md §4 표) */
 .compare-changes thead th {
   background: var(--navy);
   color: var(--on-navy);
   font-weight: 700;
   font-size: 12px;
   border-top: none;
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
-.compare-changes thead .tag {
-  background: transparent;
-  color: var(--on-navy);
-  padding: 0;
-  font-size: 12px;
+.compare-changes thead th:first-child,
+.compare-changes tbody th {
+  width: 18%;
 }
 .compare-changes tbody th {
-  width: 22%;
   color: var(--text);
   font-weight: 700;
 }
+.compare-changes td p {
+  margin: 0;
+}
 .compare-note {
-  padding: 10px 16px;
+  margin: 0;
+  padding: 0 2px;
   font-size: 13px;
 }
 
 @media (max-width: 900px) {
   .compare-grid {
     grid-template-columns: 1fr;
-  }
-  .compare-side + .compare-side {
-    border-left: none;
-    border-top: 1px solid var(--border-2);
   }
 }
