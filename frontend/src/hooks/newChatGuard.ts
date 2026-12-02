@@ -5,7 +5,9 @@
 
 import { useSyncExternalStore } from 'react'
 
-export const GUEST_LOSS_MESSAGE = '새 대화를 시작하면 지금 대화는 다시 볼 수 없습니다. 로그인하면 대화가 저장됩니다.'
+// "이후" because logging in does not carry this chat over (policy §1.3 로그인 시 이관)
+export const GUEST_LOSS_MESSAGE =
+  '지금 대화는 저장되지 않아 새 대화를 시작하면 다시 볼 수 없습니다. 로그인하면 이후 대화가 저장됩니다.'
 export const STREAM_STOP_MESSAGE = '생성 중인 답변이 중단됩니다.'
 
 export interface NewChatState {

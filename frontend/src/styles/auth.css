@@ -125,6 +125,8 @@
   color: var(--text-2);
   font-size: 14px;
 }
-.modal-card .faint {
-  font-size: 12px;
+/* even line lengths so a line never ends with a single word (design.md §4 모달) */
+.modal-card h2,
+.modal-card p {
+  text-wrap: balance;
 }
