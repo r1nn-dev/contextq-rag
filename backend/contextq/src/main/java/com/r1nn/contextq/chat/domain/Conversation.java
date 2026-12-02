@@ -1,5 +1,6 @@
 package com.r1nn.contextq.chat.domain;
 
+import com.r1nn.contextq.common.text.CodePoints;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -112,7 +113,7 @@ public class Conversation {
   /** First 40 characters of the question with line breaks removed (policy §6.1). */
   static String titleOf(String question) {
     String flat = question.replaceAll("[\\r\\n]+", " ").strip();
-    return flat.length() <= TITLE_LENGTH ? flat : flat.substring(0, TITLE_LENGTH);
+    return CodePoints.truncate(flat, TITLE_LENGTH);
   }
 
   public boolean isOwnedBy(Long requesterId) {
