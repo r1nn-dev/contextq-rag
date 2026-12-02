@@ -9,6 +9,7 @@ import com.r1nn.contextq.common.error.BusinessException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,22 @@ class ChatStreamRequestTest {
     assertThat(validator.validate(req)).isEmpty();
     assertThat(req.trimmedQuestion()).isEqualTo("Agent 생성 방법");
     assertThatCode(req::requireModeFields).doesNotThrowAnyException();
+  }
+
+  @Test
+  void guestHistoryCutKeepsEmojiWhole() {
+    String content = "a".repeat(1999) + "😀" + "b".repeat(10);
+    ChatStreamRequest req =
+        new ChatStreamRequest(
+            null,
+            "그거 예시 보여줘",
+            ConversationMode.SINGLE,
+            "langchain_v1x",
+            null,
+            null,
+            List.of(new ChatStreamRequest.HistoryItem("assistant", content)));
+
+    assertThat(req.guestHistory().get(0).get("content")).isEqualTo("a".repeat(1999) + "😀");
   }
 
   @Test
