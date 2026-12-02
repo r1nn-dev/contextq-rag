@@ -49,6 +49,16 @@ class SecurityConfigTest {
   }
 
   @Test
+  void firewallRejectionIsInvalidRequestNotUnauthorized() throws Exception {
+    for (String path : new String[] {"/api/v1/sources;x=1", "/api/v1/sources%2Fx"}) {
+      mockMvc
+          .perform(MockMvcRequestBuilders.get(path))
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
+    }
+  }
+
+  @Test
   void missingTokenIsAuthTokenMissing() throws Exception {
     mockMvc
         .perform(MockMvcRequestBuilders.get("/api/v1/anything"))
