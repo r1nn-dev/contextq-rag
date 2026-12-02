@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
+import { displayName, useAuth } from '@/hooks/useAuth'
 import { frameworkName, useSources, versionTone } from '@/hooks/useSources'
 import '@/styles/landing.css'
 
@@ -35,6 +36,7 @@ const SAMPLE_ANSWERS = [
 
 export function LandingPage(): JSX.Element {
   const { sources } = useSources()
+  const { status, user } = useAuth()
   const framework = frameworkName(sources) ?? '기술'
   const labels = sources.map((s) => s.versionLabel).join(' · ')
 
@@ -49,12 +51,25 @@ export function LandingPage(): JSX.Element {
           기능
         </a>
         <ThemeToggle />
-        <Link to="/login" className="btn btn-outline btn-sm">
-          로그인
-        </Link>
-        <Link to="/signup" className="btn btn-primary btn-sm">
-          회원가입
-        </Link>
+        {/* nothing while the startup check runs, so the login buttons do not flash for a member */}
+        {status === 'user' && user !== null && (
+          <>
+            <span className="landing-user">{displayName(user.email)}</span>
+            <Link to="/chat" className="btn btn-primary btn-sm">
+              채팅으로 가기
+            </Link>
+          </>
+        )}
+        {status === 'guest' && (
+          <>
+            <Link to="/login" className="btn btn-outline btn-sm">
+              로그인
+            </Link>
+            <Link to="/signup" className="btn btn-primary btn-sm">
+              회원가입
+            </Link>
+          </>
+        )}
       </nav>
 
       <section className="hero">
@@ -75,7 +90,7 @@ export function LandingPage(): JSX.Element {
               기능 보기
             </a>
           </div>
-          <p className="hero-note">로그인하지 않아도 5회까지 질문할 수 있습니다.</p>
+          {status === 'guest' && <p className="hero-note">로그인하지 않아도 5회까지 질문할 수 있습니다.</p>}
         </div>
 
         <figure className="sample" aria-label="같은 질문, 버전별 답 예시">
