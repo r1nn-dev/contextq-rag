@@ -171,7 +171,9 @@ export function AssistantMessage({
             <Markdown text={turn.text} cite={cite} />
           )}
           {streaming && <span className="stream-cursor" aria-hidden="true" />}
-          {turn.phase === 'done' && (
+          {/* only when there is something to show, so no empty line is left under the answer */}
+          {turn.phase === 'done' &&
+            (turn.done?.status === 'PARTIAL' || snapshots.length > 0 || Boolean(turn.meta?.rewrittenQuery)) && (
             <div className="answer-foot">
               {turn.done?.status === 'PARTIAL' && <span className="tag tag-warn">중단됨</span>}
               {snapshots.map((snapshot) => (
