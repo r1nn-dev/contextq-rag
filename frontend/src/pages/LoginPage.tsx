@@ -3,12 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '@/api/http'
 import { Logo } from '@/components/common/Logo'
 import { useAuth } from '@/hooks/useAuth'
-import { isRecord } from '@/types/api'
+import { returnPath } from '@/utils/returnPath'
 import '@/styles/auth.css'
-
-function returnPath(state: unknown): string {
-  return isRecord(state) && typeof state.from === 'string' ? state.from : '/chat'
-}
 
 function lockMessage(err: ApiError): string {
   if (err.retryAfterSec === null) return err.message

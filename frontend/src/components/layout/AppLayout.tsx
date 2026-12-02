@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NewChatConfirm } from '@/components/chat/NewChatConfirm'
 import { Icon } from '@/components/common/Icon'
 import { useAuth } from '@/hooks/useAuth'
 import { NARROW_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
+import { requestNewChat } from '@/hooks/newChatGuard'
 import { RecentConversations } from './RecentConversations'
 import { Sidebar } from './Sidebar'
 
@@ -39,7 +41,7 @@ export function AppLayout(): JSX.Element {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => navigate('/chat', { state: { fresh: Date.now() } })}
+            onClick={() => requestNewChat(() => navigate('/chat', { state: { fresh: Date.now() } }))}
             title="새 대화"
             aria-label="새 대화"
           >
@@ -61,6 +63,7 @@ export function AppLayout(): JSX.Element {
           <Outlet />
         )}
       </main>
+      <NewChatConfirm />
     </div>
   )
 }

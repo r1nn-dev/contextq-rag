@@ -66,7 +66,7 @@ make up                         # 이미지 빌드 + 기동 → http://localhost
 - 처음에는 인덱스가 없어 `make up`이 ai-server unhealthy로 끝난다. 인덱스를 준비한 뒤 `make up`을 다시 실행한다.
   - 스냅샷 복원: `make restore-index SNAPSHOT=data/snapshots/<스냅샷>.tar.gz` (소스마다)
   - 직접 빌드: `make ingest SOURCE=…` → `make activate-index RUN=…` (`docs/ops/local-setup.md` Step 4)
-- 로컬 오버레이는 backend 8080·ai-server 8000·postgres 포트를 열고, 호스트 `ai-server/data/chroma`·`ai-server/data/snapshots`를 연결한다.
+- 로컬 오버레이는 backend 8080·ai-server 8000·postgres 포트를 호스트의 `127.0.0.1`에만 열고(같은 네트워크의 다른 기기는 nginx 80으로만 접근), 호스트 `ai-server/data/chroma`·`ai-server/data/snapshots`를 연결한다.
 - 2026-11-18 로컬 확인: nginx 경유 SSE `meta` 0.41초, 첫 토큰 1.78초, 토큰 159개가 15.1초에 걸쳐 각각 다른 시각에 도착(버퍼링 없음).
 
 ### 4.1 시연 전 점검 (`make demo-check`)

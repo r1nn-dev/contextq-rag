@@ -5,6 +5,7 @@ root  /usr/share/nginx/html;
 index index.html;
 
 include /etc/nginx/snippets/security-headers.conf;
+include /etc/nginx/snippets/nginx-errors.conf;
 
 # 컨테이너 헬스체크 전용
 location = /healthz {
@@ -76,6 +77,19 @@ location @limited_chat {
 location @limited_api {
     add_header Retry-After 1 always;
     include /etc/nginx/snippets/rate-limited.conf;
+}
+
+# nginx-errors.conf의 대상. 본문 초과는 413, 헤더·쿠키 초과(494)는 400으로 응답한다
+location @too_large {
+    include /etc/nginx/snippets/security-headers.conf;
+    default_type application/json;
+    return 413 '{"success":false,"error":{"code":"INVALID_REQUEST","message":"요청이 너무 큽니다.","details":[]}}';
+}
+
+location @bad_request {
+    include /etc/nginx/snippets/security-headers.conf;
+    default_type application/json;
+    return 400 '{"success":false,"error":{"code":"INVALID_REQUEST","message":"입력값을 확인해주세요.","details":[]}}';
 }
 
 # Swagger UI는 운영에서도 노출한다(정책서 §9.1). Swagger UI 정적 자원이 인라인 스타일·data: 이미지를 쓴다

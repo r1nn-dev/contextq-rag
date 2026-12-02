@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fetchConversation } from '@/api/conversations'
 import { ApiError } from '@/api/http'
-import { AssistantMessage, type SnapshotInfo } from '@/components/chat/AssistantMessage'
+import { AssistantMessage } from '@/components/chat/AssistantMessage'
 import type { CompareSideInfo } from '@/components/chat/CompareResultView'
-import { Composer } from '@/components/chat/Composer'
+import { Composer, SnapshotHintText } from '@/components/chat/Composer'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
 import { Icon } from '@/components/common/Icon'
@@ -15,6 +15,7 @@ import { turnsFromDetail } from '@/hooks/savedTurns'
 import { useAuth } from '@/hooks/useAuth'
 import { guestHistory } from '@/hooks/guestHistory'
 import { useConversationList } from '@/hooks/useConversationList'
+import { newChatWarning, requestNewChat, setNewChatGuard } from '@/hooks/newChatGuard'
 import { NARROW_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
 import { findSource, frameworkName, useSources, versionTone } from '@/hooks/useSources'
@@ -25,6 +26,7 @@ import type { ConversationDetail } from '@/types/conversation'
 import type { Source } from '@/types/sources'
 import { finishedCitedRanks } from '@/utils/citations'
 import { formatDate } from '@/utils/format'
+import { differingSnapshots, snapshotHint, type SnapshotInfo } from '@/utils/snapshot'
 import '@/styles/chat.css'
 import '@/styles/compare.css'
 
@@ -38,6 +40,8 @@ const COMPARE_SUGGESTIONS = ['invoke() 사용법', '메모리 구성 방법', 'R
 
 /** Follow new text only while the reader is this close to the bottom (px). */
 const FOLLOW_THRESHOLD = 80
+
+const FIXED_VERSION_MESSAGE = '대화 중에는 버전을 바꿀 수 없습니다. 다른 버전은 새 대화에서 고르세요.'
 
 function labelOf(sources: Source[], key: string | null | undefined): string {
   return findSource(sources, key)?.versionLabel ?? key ?? ''
@@ -54,6 +58,14 @@ function snapshotsOf(turn: Turn, sources: Source[]): SnapshotInfo[] {
   }
   if (meta.commitSha === undefined || meta.ingestedAt === undefined) return []
   return [{ label: labelOf(sources, meta.sourceKey), commitSha: meta.commitSha, ingestedAt: meta.ingestedAt }]
+}
+
+/** Active index of each version the next question will use; a disabled version has none. */
+function activeSnapshotsOf(sources: Source[], keys: (string | null)[]): SnapshotInfo[] {
+  return keys.flatMap((key) => {
+    const s = findSource(sources, key)
+    return s === null ? [] : [{ label: s.versionLabel, commitSha: s.activeRun.commitSha, ingestedAt: s.activeRun.ingestedAt }]
+  })
 }
 
 function compareSides(sources: Source[], turn: Turn): { a: CompareSideInfo; b: CompareSideInfo } {
@@ -80,6 +92,7 @@ export function ChatPage(): JSX.Element {
   // below 1100px the source panel is a drawer opened from a citation or the header button
   const narrow = useMediaQuery(NARROW_QUERY)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [versionNote, setVersionNote] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   const [limitCode, setLimitCode] = useState<string | null>(null)
@@ -121,6 +134,21 @@ export function ChatPage(): JSX.Element {
   // not re-run for that, or the URL sync would bounce back to the streamed conversation
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
+
+  // "새 대화" buttons outside this page ask here whether something would be lost (design.md §4.2)
+  const guardRef = useRef({ isGuest, questionCount: turns.length, busy })
+  guardRef.current = { isGuest, questionCount: turns.length, busy }
+  useEffect(() => {
+    setNewChatGuard(() => newChatWarning(guardRef.current))
+    return () => setNewChatGuard(null)
+  }, [])
+
+  // the fixed-version note closes by itself; it only says where to pick another version
+  useEffect(() => {
+    if (!versionNote) return
+    const timer = setTimeout(() => setVersionNote(false), 4000)
+    return () => clearTimeout(timer)
+  }, [versionNote])
 
   // "새 대화" navigates with a fresh token; start over when it changes
   const fresh = freshToken(location.state)
@@ -207,6 +235,9 @@ export function ChatPage(): JSX.Element {
   const labelA = labelOf(sources, keyA)
   const labelB = labelOf(sources, keyB)
   const framework = frameworkName(sources) ?? '공식 문서'
+  // one line for the whole conversation instead of one per answer (policy §7 스냅샷 표시)
+  const activeSnapshots = activeSnapshotsOf(sources, isCompare ? [keyA, keyB] : [sourceKey])
+  const hint = snapshotHint(activeSnapshots)
   // the tab-local count is approximate; the input stays enabled so the server's
   // GUEST_QUOTA_EXCEEDED response decides and opens the login modal
   const exhausted = isGuest && guest.used >= guest.limit
@@ -249,7 +280,7 @@ export function ChatPage(): JSX.Element {
     [ask, isCompare, isGuest, keyA, keyB, sourceKey, turns],
   )
 
-  const startNew = (): void => navigate('/chat', { state: { fresh: Date.now() } })
+  const startNew = (): void => requestNewChat(() => navigate('/chat', { state: { fresh: Date.now() } }))
 
   // saved conversations belong to signed-in users only (api-spec 0.6)
   if (isGuest && routeId !== null) {
@@ -306,21 +337,29 @@ export function ChatPage(): JSX.Element {
   // before the first question the header holds the pickers; afterwards they are fixed (INV-10)
   const beforeFirst = loaded === null && turns.length === 0
 
+  // on narrow screens the drawer has no other opener than citations, so saved conversations need
+  // the button too (design.md §4.2)
+  const drawerButton = showPanel && narrow && (
+    <button type="button" className="header-status-btn" onClick={() => setDrawerOpen(true)}>
+      <Icon name="file" size={13} /> 참고 문서 {panelSources.length}개
+    </button>
+  )
   const status_ = busy ? (
     <span className="header-status">
       <span className="spinner" /> 답변 생성 중…
     </span>
   ) : loaded !== null ? (
-    <span className="faint header-status">
-      {readOnly ? '읽기 전용 · ' : ''}
-      {formatDate(loaded.updatedAt)}
-    </span>
+    <>
+      <span className="faint header-status">
+        {readOnly ? '읽기 전용 · ' : ''}
+        {formatDate(loaded.updatedAt)}
+      </span>
+      {drawerButton}
+    </>
   ) : (
     showPanel &&
     (narrow ? (
-      <button type="button" className="header-status-btn" onClick={() => setDrawerOpen(true)}>
-        <Icon name="file" size={13} /> 참고 문서 {panelSources.length}개
-      </button>
+      drawerButton
     ) : (
       <span className="faint header-status">
         <Icon name="clip" size={13} /> {isCompare ? '각 버전 참고 문서 포함' : `참고 ${panelSources.length}개`}
@@ -344,12 +383,24 @@ export function ChatPage(): JSX.Element {
           </button>
         ))}
       </div>
-    ) : isCompare ? (
-      <span className="tag tone-c">
-        {labelA} ↔ {labelB}
-      </span>
     ) : (
-      <span className={`tag ${tone}`}>{versionLabel}</span>
+      // fixed after the first question (INV-10); say where to pick another version (design.md §4.2)
+      <span className="fixed-version">
+        <button
+          type="button"
+          className={`tag tag-button ${isCompare ? 'tone-c' : tone}`}
+          title={FIXED_VERSION_MESSAGE}
+          aria-describedby={versionNote ? 'fixed-version-note' : undefined}
+          onClick={() => setVersionNote((v) => !v)}
+        >
+          {isCompare ? `${labelA} ↔ ${labelB}` : versionLabel}
+        </button>
+        {versionNote && (
+          <span id="fixed-version-note" className="fixed-version-note" role="status">
+            {FIXED_VERSION_MESSAGE}
+          </span>
+        )}
+      </span>
     )
 
   // right: mode; guests see compare locked and get the login notice (api-spec 0.6)
@@ -404,6 +455,7 @@ export function ChatPage(): JSX.Element {
       streaming={busy}
       autoFocus={placement === 'center' || continuing}
       placement={placement}
+      snapshot={hint}
     />
   )
 
@@ -428,6 +480,11 @@ export function ChatPage(): JSX.Element {
         <button type="button" className="btn btn-outline" onClick={startNew}>
           새 대화
         </button>
+        {hint !== null && (
+          <span className="faint chat-actions-hint">
+            <SnapshotHintText hint={hint} />
+          </span>
+        )}
       </div>
     )
   } else {
@@ -464,8 +521,7 @@ export function ChatPage(): JSX.Element {
                     <h2>{source?.displayName ?? framework} 공식 문서에 질문하세요</h2>
                     {source !== null && (
                       <p>
-                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.commitSha.slice(0, 7)} ·{' '}
-                        {source.activeRun.ingestedAt} 수집
+                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.ingestedAt} 수집
                       </p>
                     )}
                   </>
@@ -489,7 +545,7 @@ export function ChatPage(): JSX.Element {
                   <div className="user-bubble">{turn.question}</div>
                   <AssistantMessage
                     turn={turn}
-                    snapshots={snapshotsOf(turn, sources)}
+                    snapshots={differingSnapshots(snapshotsOf(turn, sources), activeSnapshots)}
                     versionLabel={
                       turn.request.mode === 'COMPARE'
                         ? `${labelOf(sources, turn.request.sourceKeyA)} · ${labelOf(sources, turn.request.sourceKeyB)}`

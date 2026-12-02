@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,6 +23,7 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
 
 /**
  * Maps every failure to the common error body (api-spec §0.3, policy §9.2).
@@ -86,7 +88,29 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
   ResponseEntity<ApiResponse<Void>> handleUnreadable(HttpMessageNotReadableException e) {
-    return invalid(HttpStatus.BAD_REQUEST, List.of(new FieldReason("body", "요청 본문을 읽을 수 없습니다.")));
+    String field = topLevelField(e);
+    FieldReason reason =
+        field == null
+            ? new FieldReason("body", "요청 본문을 읽을 수 없습니다.")
+            : new FieldReason(field, "형식이 올바르지 않습니다.");
+    return invalid(HttpStatus.BAD_REQUEST, List.of(reason));
+  }
+
+  /**
+   * Top-level property where JSON binding failed ({@code history} for {@code history[0].content}),
+   * so the client sees which field is wrong (api-spec §3.1); null for syntax errors.
+   */
+  private static String topLevelField(HttpMessageNotReadableException e) {
+    for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+      if (t instanceof JacksonException je) {
+        return je.getPath().stream()
+            .map(JacksonException.Reference::getPropertyName)
+            .filter(name -> name != null)
+            .findFirst()
+            .orElse(null);
+      }
+    }
+    return null;
   }
 
   @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -111,6 +135,16 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(NoResourceFoundException.class)
   ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException e) {
     return invalid(HttpStatus.NOT_FOUND, List.of());
+  }
+
+  /**
+   * The client accepts no media type the API produces (e.g. {@code Accept: application/xml}): a
+   * client error, so INVALID_REQUEST with HTTP 406 like 404·405 (api-spec §0.4) instead of an
+   * unexpected 500 that anyone could use to fill the error log.
+   */
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  ResponseEntity<ApiResponse<Void>> handleNotAcceptable(HttpMediaTypeNotAcceptableException e) {
+    return invalid(HttpStatus.NOT_ACCEPTABLE, List.of());
   }
 
   /** Unsupported method: INVALID_REQUEST code with HTTP 405 (api-spec §0.4). */
