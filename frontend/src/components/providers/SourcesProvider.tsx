@@ -4,6 +4,7 @@ import { ApiError } from '@/api/http'
 import { useAuth } from '@/hooks/useAuth'
 import { SourcesContext, type SourcesState } from '@/hooks/useSources'
 import type { ComparePair, GuestUsage, Source } from '@/types/sources'
+import { retryRateLimited } from '@/utils/retryRateLimited'
 
 export function SourcesProvider({ children }: { children: ReactNode }): JSX.Element {
   const [status, setStatus] = useState<SourcesState['status']>('loading')
@@ -22,7 +23,8 @@ export function SourcesProvider({ children }: { children: ReactNode }): JSX.Elem
     let cancelled = false
     // keep the current list on screen while reloading after a session change
     if (!loadedOnce.current) setStatus('loading')
-    fetchSources()
+    // a burst of reloads can hit the nginx limit for a moment; wait it out before showing an error
+    retryRateLimited(fetchSources)
       .then((data) => {
         if (cancelled) return
         setSources(data.sources.filter((s) => s.enabled))
