@@ -14,6 +14,7 @@ import com.r1nn.contextq.chat.repository.MessageRepository;
 import com.r1nn.contextq.chat.repository.MessageSourceRepository;
 import com.r1nn.contextq.common.error.BusinessException;
 import com.r1nn.contextq.common.error.ErrorCode;
+import com.r1nn.contextq.common.text.CodePoints;
 import com.r1nn.contextq.global.config.QuotaProperties;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -308,9 +309,7 @@ public class ChatMessageService {
         continue;
       }
       String content = m.getRole() == MessageRole.USER ? m.getContent() : answerText(m);
-      if (content.length() > HISTORY_MAX_CHARS) {
-        content = content.substring(0, HISTORY_MAX_CHARS);
-      }
+      content = CodePoints.truncate(content, HISTORY_MAX_CHARS);
       history.add(
           Map.of(
               "role", m.getRole() == MessageRole.USER ? "user" : "assistant", "content", content));

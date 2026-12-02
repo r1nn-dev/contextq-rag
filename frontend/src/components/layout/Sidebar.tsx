@@ -5,6 +5,7 @@ import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useAuth } from '@/hooks/useAuth'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
+import { requestNewChat } from '@/hooks/newChatGuard'
 
 /** Guest footer (design.md §4.2): remaining questions in one line and the login button. */
 export function GuestFooter(): JSX.Element {
@@ -85,7 +86,7 @@ export function Sidebar({ children, overlay = false, onFold }: SidebarProps): JS
         <button
           type="button"
           className="btn btn-primary sidebar-new-btn"
-          onClick={() => navigate('/chat', { state: { fresh: Date.now() } })}
+          onClick={() => requestNewChat(() => navigate('/chat', { state: { fresh: Date.now() } }))}
         >
           <Icon name="plus" size={14} /> 새 대화
         </button>

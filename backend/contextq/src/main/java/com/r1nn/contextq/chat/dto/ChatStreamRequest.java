@@ -3,6 +3,7 @@ package com.r1nn.contextq.chat.dto;
 import com.r1nn.contextq.chat.domain.ConversationMode;
 import com.r1nn.contextq.chat.domain.QuestionTarget;
 import com.r1nn.contextq.common.error.BusinessException;
+import com.r1nn.contextq.common.text.CodePoints;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -80,15 +81,13 @@ public record ChatStreamRequest(
                     "role",
                     item.role(),
                     "content",
-                    item.content().length() <= HISTORY_MAX_CHARS
-                        ? item.content()
-                        : item.content().substring(0, HISTORY_MAX_CHARS)))
+                    CodePoints.truncate(item.content(), HISTORY_MAX_CHARS)))
         .toList();
   }
 
   /** Trimmed question text actually stored and sent to ai-server. */
   public String trimmedQuestion() {
-    return question.strip();
+    return QuestionText.Validator.strip(question);
   }
 
   /**

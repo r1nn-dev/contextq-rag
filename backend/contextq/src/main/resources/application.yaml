@@ -6,6 +6,11 @@ spring:
   profiles:
     active: local             # override with SPRING_PROFILES_ACTIVE=prod in production
 
+  autoconfigure:
+    # JWT filter only (no Basic or form login): the default in-memory user is never used, and its
+    # generated password would otherwise be written to the startup log
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+
   datasource:
     hikari:
       data-source-properties:
