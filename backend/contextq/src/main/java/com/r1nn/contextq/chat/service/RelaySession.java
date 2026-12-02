@@ -7,6 +7,7 @@ import com.r1nn.contextq.chat.domain.MessageStatus;
 import com.r1nn.contextq.chat.domain.QuestionTarget;
 import com.r1nn.contextq.chat.service.ChatMessageService.SourceValue;
 import com.r1nn.contextq.common.error.ErrorCode;
+import com.r1nn.contextq.common.text.CodePoints;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -344,8 +345,6 @@ final class RelaySession {
   }
 
   private static String truncate(String value) {
-    return value == null || value.length() <= REWRITTEN_QUERY_MAX
-        ? value
-        : value.substring(0, REWRITTEN_QUERY_MAX);
+    return CodePoints.truncate(value, REWRITTEN_QUERY_MAX);
   }
 }

@@ -26,6 +26,13 @@ class ConversationMessageTest {
   }
 
   @Test
+  void titleCutKeepsEmojiWhole() {
+    Conversation c = Conversation.single(1L, "a".repeat(39) + "😀abc", "langchain_v03", NOW);
+
+    assertThat(c.getTitle()).isEqualTo("a".repeat(39) + "😀");
+  }
+
+  @Test
   void modeAndSourceKeysHaveNoSetter() {
     boolean hasMutator =
         Arrays.stream(Conversation.class.getDeclaredMethods())

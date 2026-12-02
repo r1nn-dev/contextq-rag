@@ -70,6 +70,18 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
+  void bindingFailureNamesTheTopLevelField() throws Exception {
+    mockMvc
+        .perform(
+            post("/test/validate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":{\"nested\":1},\"password\":\"longenough1\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
+        .andExpect(jsonPath("$.error.details[0].field").value("email"));
+  }
+
+  @Test
   void businessExceptionUsesCodeStatusAndHeaders() throws Exception {
     mockMvc
         .perform(get("/test/locked"))

@@ -176,3 +176,28 @@
 | QA-SV-21 | 오류 | JSON API에 `Accept: application/xml`·`text/event-stream` | 4xx 공통 오류 형식, ERROR 로그 없음 | API §0.4 | API·로그 |
 | QA-SV-22 | 오류 | 프레임워크가 거절하는 경로(`;x=1`·`%2F`)·없는 경로 | 400·404 공통 오류 형식 | API §0.4 | API |
 | QA-SV-23 | 정상 | 단위·통합 테스트 전체(`./gradlew clean test`, `uv run pytest -q`, `ruff`, `mypy`) | 모두 통과 | AGENTS.md §7 | 명령 |
+
+## 11. 인증·보안
+
+> 인증 토큰·세션·쿠키의 변조와 경합, OWASP API Top 10 관점의 노출·주입·자원 한도를 점검한다. 기대 결과가 정책서의 트레이드오프(무상태 Access 등)인 항목은 그 동작이면 통과다.
+
+| ID | 경로 | 확인 | 기대 결과 | 근거 | 방법 |
+| --- | --- | --- | --- | --- | --- |
+| QA-SEC-01 | 오류 | JWT 변조: `alg: none`, 다른 키 서명, 같은 서명에 `role` 변경, 형식 오류 | 보호 API·관리자 API 모두 401 `AUTH_TOKEN_INVALID` | 정책서 §1.2 Access Token, API §0.4 | API |
+| QA-SEC-02 | 경계 | 로그아웃·역할 승격·계정 잠금 뒤 기존 Access | 만료까지 유효, `role` 클레임은 발급 당시 값(승격돼도 관리자 API 403) | 정책서 §1.1 역할 변경 반영·§1.2 로그아웃 | API·DB |
+| QA-SEC-03 | 경계 | 같은 Refresh로 갱신 2개 동시 | 200 1개·409 `AUTH_REFRESH_CONFLICT` 1개, 패밀리 `ACTIVE` 유지 | INV-15 | API(동시)·DB |
+| QA-SEC-04 | 오류 | 위조·과대(5,000자) 게스트 쿠키 | 새 세션 발급 또는 4xx, 다른 세션 횟수 사용 없음 | 정책서 §1.3 | API |
+| QA-SEC-05 | 경계 | 있는 계정·없는 계정 로그인 실패 응답 시간 | 중앙값 차이로 계정 존재를 알 수 없음 | API §1.2 | API |
+| QA-SEC-06 | 경계 | 64자 이내지만 UTF-8 72바이트를 넘는 비밀번호로 가입 | 201 또는 400 `INVALID_REQUEST`(500 아님) | 정책서 §1.1 비밀번호 | API·DB |
+| QA-SEC-07 | 오류 | `X-Forwarded-For` 위조로 게스트 세션 발급 | 기록 IP가 실제 접속 IP, IP당 세션 한도 유지 | 정책서 §1.3·§8.1 | API·DB |
+| QA-SEC-08 | 오류 | 관리자 사용자 검색에 `%`·`_`·`'`·`' OR '1'='1`·`\`·5,000자 | 주입·와일드카드 확장 없음, 긴 입력 400 | API §5.3 | API |
+| QA-SEC-09 | 오류 | 내부 API에 토큰 없음·틀린 토큰 | 401 `INTERNAL_UNAUTHORIZED`(`/internal/v1/health` 제외) | ADR-012, API §6 | API |
+| QA-SEC-10 | 오류 | 노출: 호스트 포트(8080·8000·5432), API 문서, actuator, nginx `/internal`·`/actuator` | nginx 차단 유지, 정책서 §9.1이 허용한 문서만 열림 | API §0.6, 정책서 §9.1, 배포 문서 | API·명령 |
+| QA-SEC-11 | 정상 | 보안 헤더·CORS | CSP `default-src 'self'`·`nosniff`·`Referrer-Policy`, 다른 출처 허용 없음 | 정책서 §11 보안 | API |
+| QA-SEC-12 | 오류 | 쿠키 기반 요청 위조(갱신·로그아웃·게스트 채팅) | 쿠키가 `SameSite=Strict` | 정책서 §1.2·§1.3 | 코드 |
+| QA-SEC-13 | 오류 | 10MB 본문, 20KB 헤더·쿠키, 큰 `history` | 4xx, 서버 안정 | API §0.4 | API |
+| QA-SEC-14 | 정상 | 로그의 비밀값(비밀번호·토큰·쿠키·API 키·내부 토큰) | 없음 | AGENTS §0 | 로그 |
+| QA-SEC-15 | 오류 | 저장된 질문·답변의 HTML·스크립트 | 화면이 HTML로 해석하지 않음 | 정책서 §11 보안 | 코드 |
+| QA-SEC-16 | 정상 | 의존성 취약점(ai-server·frontend·backend) | 해당 경로에 높음 이상 없음, 있으면 기록 | — | 명령 |
+| QA-SEC-17 | 정상 | 컨테이너 실행 사용자 | 기록 | 배포 문서 | 명령 |
+| QA-SEC-18 | 정상 | 관리자 초기 계정 | 기본 계정·평문 비밀번호 없음(BCrypt 해시만) | 환경 변수 문서 | 설정 |
