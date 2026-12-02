@@ -50,6 +50,18 @@ export function Composer({
     if (value === '') sentRef.current = false
   }, [value])
 
+  // the box is disabled while an answer streams and the browser drops its focus; give the cursor
+  // back when it reopens unless the reader has moved on to something else (design.md §4.3)
+  const boxRef = useRef<HTMLTextAreaElement>(null)
+  const wasDisabled = useRef(disabled)
+  useEffect(() => {
+    if (wasDisabled.current && !disabled) {
+      const active = document.activeElement
+      if (active === null || active === document.body) boxRef.current?.focus()
+    }
+    wasDisabled.current = disabled
+  }, [disabled])
+
   const submit = (e?: FormEvent): void => {
     e?.preventDefault()
     if (!canSend || sentRef.current) return
@@ -69,6 +81,7 @@ export function Composer({
     <form className={placement === 'center' ? 'composer composer-center' : 'composer'} onSubmit={submit}>
       <div className="composer-box">
         <textarea
+          ref={boxRef}
           rows={placement === 'center' ? 2 : 1}
           value={value}
           placeholder={placeholder}

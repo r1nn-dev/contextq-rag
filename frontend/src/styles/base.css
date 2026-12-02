@@ -129,6 +129,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* set by setTheme for the frame of a theme switch so every color changes at once (design.md §5) */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 a {
   color: var(--accent);
   text-decoration: none;
