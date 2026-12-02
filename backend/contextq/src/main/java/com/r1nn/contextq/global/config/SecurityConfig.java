@@ -11,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.firewall.RequestRejectedHandler;
 
 /**
  * Stateless JWT security (api-spec §0.6 권한 매트릭스, policy §1.2).
@@ -63,5 +64,15 @@ public class SecurityConfig {
             new JwtAuthenticationFilter(jwtProvider, errorWriter),
             UsernamePasswordAuthenticationFilter.class);
     return http.build();
+  }
+
+  /**
+   * Requests the firewall rejects (e.g. {@code ;x=1}, encoded {@code /}) get the common 400 body
+   * here. The default handler calls {@code sendError}, and the error dispatch then hits the
+   * authenticated {@code /error} path and turned the 400 into 401 AUTH_TOKEN_MISSING.
+   */
+  @Bean
+  RequestRejectedHandler requestRejectedHandler(ErrorResponseWriter errorWriter) {
+    return (request, response, e) -> errorWriter.write(response, ErrorCode.INVALID_REQUEST);
   }
 }

@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -111,6 +112,16 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(NoResourceFoundException.class)
   ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException e) {
     return invalid(HttpStatus.NOT_FOUND, List.of());
+  }
+
+  /**
+   * The client accepts no media type the API produces (e.g. {@code Accept: application/xml}): a
+   * client error, so INVALID_REQUEST with HTTP 406 like 404·405 (api-spec §0.4) instead of an
+   * unexpected 500 that anyone could use to fill the error log.
+   */
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  ResponseEntity<ApiResponse<Void>> handleNotAcceptable(HttpMediaTypeNotAcceptableException e) {
+    return invalid(HttpStatus.NOT_ACCEPTABLE, List.of());
   }
 
   /** Unsupported method: INVALID_REQUEST code with HTTP 405 (api-spec §0.4). */
