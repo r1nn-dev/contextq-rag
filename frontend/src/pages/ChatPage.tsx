@@ -519,11 +519,7 @@ export function ChatPage(): JSX.Element {
                 ) : (
                   <>
                     <h2>{source?.displayName ?? framework} 공식 문서에 질문하세요</h2>
-                    {source !== null && (
-                      <p>
-                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.ingestedAt} 수집
-                      </p>
-                    )}
+                    <p>이 버전 문서에서 찾은 내용으로만 답합니다</p>
                   </>
                 )}
                 {composer('center')}
