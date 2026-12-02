@@ -2,6 +2,16 @@ import { useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Icon } from '@/components/common/Icon'
 import { QUESTION_MAX_LENGTH } from '@/types/chat'
 import { isSendKey } from '@/utils/composerKeys'
+import type { SnapshotHint } from '@/utils/snapshot'
+
+/** Snapshot text whose commit SHA appears on hover (policy §7 스냅샷 표시). */
+export function SnapshotHintText({ hint }: { hint: SnapshotHint }): JSX.Element {
+  return (
+    <span className="snapshot-hint" title={`커밋 ${hint.title}`}>
+      {hint.text}
+    </span>
+  )
+}
 
 interface ComposerProps {
   placeholder: string
@@ -14,6 +24,8 @@ interface ComposerProps {
   autoFocus?: boolean
   /** 'center' before the first question (design.md §4.2), 'bottom' once a conversation is shown */
   placement?: 'center' | 'bottom'
+  /** snapshot the next question will use (design.md §4.2 입력창 안내 줄) */
+  snapshot?: SnapshotHint | null
 }
 
 export function Composer({
@@ -26,6 +38,7 @@ export function Composer({
   streaming = false,
   autoFocus = false,
   placement = 'bottom',
+  snapshot = null,
 }: ComposerProps): JSX.Element {
   const trimmed = value.trim()
   const tooLong = trimmed.length > QUESTION_MAX_LENGTH
@@ -80,7 +93,15 @@ export function Composer({
           )}
         </div>
       </div>
-      <div className="composer-hint">Enter로 보내기 · Shift+Enter 줄바꿈</div>
+      <div className="composer-hint">
+        Enter로 보내기 · Shift+Enter 줄바꿈
+        {snapshot !== null && (
+          <>
+            {' · '}
+            <SnapshotHintText hint={snapshot} />
+          </>
+        )}
+      </div>
     </form>
   )
 }
