@@ -15,6 +15,7 @@ import { turnsFromDetail } from '@/hooks/savedTurns'
 import { useAuth } from '@/hooks/useAuth'
 import { guestHistory } from '@/hooks/guestHistory'
 import { useConversationList } from '@/hooks/useConversationList'
+import { newChatWarning, requestNewChat, setNewChatGuard } from '@/hooks/newChatGuard'
 import { NARROW_QUERY, useMediaQuery } from '@/hooks/useMediaQuery'
 import { useGuestUsage } from '@/hooks/useGuestUsage'
 import { findSource, frameworkName, useSources, versionTone } from '@/hooks/useSources'
@@ -39,6 +40,8 @@ const COMPARE_SUGGESTIONS = ['invoke() 사용법', '메모리 구성 방법', 'R
 
 /** Follow new text only while the reader is this close to the bottom (px). */
 const FOLLOW_THRESHOLD = 80
+
+const FIXED_VERSION_MESSAGE = '대화 중에는 버전을 바꿀 수 없습니다. 다른 버전은 새 대화에서 고르세요.'
 
 function labelOf(sources: Source[], key: string | null | undefined): string {
   return findSource(sources, key)?.versionLabel ?? key ?? ''
@@ -89,6 +92,7 @@ export function ChatPage(): JSX.Element {
   // below 1100px the source panel is a drawer opened from a citation or the header button
   const narrow = useMediaQuery(NARROW_QUERY)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [versionNote, setVersionNote] = useState(false)
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   const [limitCode, setLimitCode] = useState<string | null>(null)
@@ -130,6 +134,21 @@ export function ChatPage(): JSX.Element {
   // not re-run for that, or the URL sync would bounce back to the streamed conversation
   const navigateRef = useRef(navigate)
   navigateRef.current = navigate
+
+  // "새 대화" buttons outside this page ask here whether something would be lost (design.md §4.2)
+  const guardRef = useRef({ isGuest, questionCount: turns.length, busy })
+  guardRef.current = { isGuest, questionCount: turns.length, busy }
+  useEffect(() => {
+    setNewChatGuard(() => newChatWarning(guardRef.current))
+    return () => setNewChatGuard(null)
+  }, [])
+
+  // the fixed-version note closes by itself; it only says where to pick another version
+  useEffect(() => {
+    if (!versionNote) return
+    const timer = setTimeout(() => setVersionNote(false), 4000)
+    return () => clearTimeout(timer)
+  }, [versionNote])
 
   // "새 대화" navigates with a fresh token; start over when it changes
   const fresh = freshToken(location.state)
@@ -261,7 +280,7 @@ export function ChatPage(): JSX.Element {
     [ask, isCompare, isGuest, keyA, keyB, sourceKey, turns],
   )
 
-  const startNew = (): void => navigate('/chat', { state: { fresh: Date.now() } })
+  const startNew = (): void => requestNewChat(() => navigate('/chat', { state: { fresh: Date.now() } }))
 
   // saved conversations belong to signed-in users only (api-spec 0.6)
   if (isGuest && routeId !== null) {
@@ -356,12 +375,24 @@ export function ChatPage(): JSX.Element {
           </button>
         ))}
       </div>
-    ) : isCompare ? (
-      <span className="tag tone-c">
-        {labelA} ↔ {labelB}
-      </span>
     ) : (
-      <span className={`tag ${tone}`}>{versionLabel}</span>
+      // fixed after the first question (INV-10); say where to pick another version (design.md §4.2)
+      <span className="fixed-version">
+        <button
+          type="button"
+          className={`tag tag-button ${isCompare ? 'tone-c' : tone}`}
+          title={FIXED_VERSION_MESSAGE}
+          aria-describedby={versionNote ? 'fixed-version-note' : undefined}
+          onClick={() => setVersionNote((v) => !v)}
+        >
+          {isCompare ? `${labelA} ↔ ${labelB}` : versionLabel}
+        </button>
+        {versionNote && (
+          <span id="fixed-version-note" className="fixed-version-note" role="status">
+            {FIXED_VERSION_MESSAGE}
+          </span>
+        )}
+      </span>
     )
 
   // right: mode; guests see compare locked and get the login notice (api-spec 0.6)

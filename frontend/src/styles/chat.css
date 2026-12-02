@@ -574,3 +574,30 @@
 .snapshot-hint {
   cursor: help;
 }
+
+/* fixed version after the first question (INV-10): a button that says where to change it */
+.fixed-version {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.tag-button {
+  border: 0;
+  cursor: help;
+  font-family: inherit;
+}
+.fixed-version-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
