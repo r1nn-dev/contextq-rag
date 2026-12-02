@@ -323,8 +323,9 @@ export function ChatPage(): JSX.Element {
 
   const last = turns[turns.length - 1]
   const lastNoContext = last?.done?.status === 'NO_CONTEXT'
+  // the banner states the limit; the input only says what to do (design.md §4.2 게스트 안내)
   const placeholder = exhausted
-    ? `게스트 질문 ${guest.limit}회를 모두 사용했습니다. 로그인하면 계속 질문할 수 있습니다.`
+    ? '로그인한 뒤 질문하세요'
     : isCompare && turns.length === 0
       ? `${labelA}·${labelB} 문서에 함께 물을 질문을 입력하세요`
       : turns.length === 0

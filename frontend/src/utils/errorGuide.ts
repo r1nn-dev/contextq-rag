@@ -48,15 +48,10 @@ const GUIDES: Record<string, ErrorGuide> = {
     message: '문서 인덱스 설정 오류로 답변하지 못했습니다. 관리자에게 알려주세요.',
     retry: 'none',
   },
-  // guests: log in to continue
-  GUEST_QUOTA_EXCEEDED: {
-    message: '게스트 질문 5회를 모두 사용했습니다. 로그인하면 계속 질문할 수 있습니다.',
-    retry: 'login',
-  },
-  GUEST_SESSION_LIMIT: {
-    message: '같은 네트워크에서 게스트 이용이 많아 잠시 제한되었습니다. 로그인하면 계속 질문할 수 있습니다.',
-    retry: 'login',
-  },
+  // guests: log in to continue. The login dialog and the top banner explain the limit, so the
+  // card only says what happened to this question (design.md §4.2 게스트 안내)
+  GUEST_QUOTA_EXCEEDED: { message: '이 질문은 처리하지 않았습니다.', retry: 'login' },
+  GUEST_SESSION_LIMIT: { message: '이 질문은 처리하지 않았습니다.', retry: 'login' },
   GUEST_MODE_NOT_ALLOWED: { message: '비교 모드는 로그인한 뒤 이용할 수 있습니다.', retry: 'login' },
 }
 

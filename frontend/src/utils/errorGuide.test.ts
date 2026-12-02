@@ -25,6 +25,12 @@ describe('errorGuide (policy §9.2 클라이언트 처리)', () => {
     expect(guide.message).not.toContain('LLM_ERROR')
   })
 
+  it('does not repeat the guest limit text that the dialog and banner already show', () => {
+    for (const code of ['GUEST_QUOTA_EXCEEDED', 'GUEST_SESSION_LIMIT']) {
+      expect(errorGuide(code, '').message).toBe('이 질문은 처리하지 않았습니다.')
+    }
+  })
+
   it('states the daily limit instead of "unlimited"', () => {
     expect(errorGuide('DAILY_QUOTA_EXCEEDED', '').message).toContain('하루 100회')
   })
