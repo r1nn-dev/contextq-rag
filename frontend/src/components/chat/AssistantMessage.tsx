@@ -6,6 +6,7 @@ import { Icon } from '@/components/common/Icon'
 import type { Turn } from '@/hooks/useSseQuery'
 import { errorGuide } from '@/utils/errorGuide'
 import type { SnapshotInfo } from '@/utils/snapshot'
+import { EXAMPLE_QUESTIONS, pickQuestions } from '@/utils/suggestions'
 import { CompareResultView, type CompareSideInfo } from './CompareResultView'
 import { Markdown, type CitationContext } from './Markdown'
 
@@ -13,8 +14,6 @@ const NO_CONTEXT_REASON: Record<string, string> = {
   LOW_SIMILARITY: '공식 문서에서 질문과 충분히 가까운 내용을 찾지 못해 답변을 만들지 않았습니다.',
   LLM_ABSTAIN: '공식 문서에서 찾은 내용만으로는 답할 수 없어 답변을 만들지 않았습니다.',
 }
-
-const NO_CONTEXT_SUGGESTIONS = ['LCEL 체인 구성 방법', 'ChatModel vs LLM 차이', 'Retriever 사용법']
 
 interface AssistantMessageProps {
   turn: Turn
@@ -50,6 +49,8 @@ export function NoContextCard({
   versionLabel: string
   onSuggest: (q: string) => void
 }): JSX.Element {
+  // picked once per card so the chips do not change under the pointer (design.md §4.2 예시 질문)
+  const [examples] = useState(() => pickQuestions(EXAMPLE_QUESTIONS, 3))
   return (
     <div className="no-context">
       <div className="no-context-title">
@@ -60,7 +61,7 @@ export function NoContextCard({
       </p>
       <div className="faint">다른 질문을 시도해보세요</div>
       <div className="suggestions">
-        {NO_CONTEXT_SUGGESTIONS.map((q) => (
+        {examples.map((q) => (
           <button key={q} type="button" className="chip" onClick={() => onSuggest(q)}>
             {q}
           </button>
