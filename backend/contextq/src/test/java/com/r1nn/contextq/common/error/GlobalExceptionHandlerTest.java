@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -57,6 +58,15 @@ class GlobalExceptionHandlerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
         .andExpect(jsonPath("$.error.details[0].field").value("body"));
+  }
+
+  @Test
+  void unacceptableAcceptHeaderIsInvalidRequestNotServerError() throws Exception {
+    mockMvc
+        .perform(get("/test/data").accept(MediaType.APPLICATION_XML))
+        .andExpect(status().isNotAcceptable())
+        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"));
   }
 
   @Test
@@ -136,6 +146,11 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/test/duplicate")
     String duplicate() {
       throw BusinessException.invalidField("email", "이미 사용 중인 이메일입니다.");
+    }
+
+    @GetMapping("/test/data")
+    Map<String, String> data() {
+      return Map.of("ok", "yes");
     }
 
     @GetMapping("/test/boom")
