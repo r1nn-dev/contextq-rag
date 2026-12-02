@@ -337,21 +337,29 @@ export function ChatPage(): JSX.Element {
   // before the first question the header holds the pickers; afterwards they are fixed (INV-10)
   const beforeFirst = loaded === null && turns.length === 0
 
+  // on narrow screens the drawer has no other opener than citations, so saved conversations need
+  // the button too (design.md §4.2)
+  const drawerButton = showPanel && narrow && (
+    <button type="button" className="header-status-btn" onClick={() => setDrawerOpen(true)}>
+      <Icon name="file" size={13} /> 참고 문서 {panelSources.length}개
+    </button>
+  )
   const status_ = busy ? (
     <span className="header-status">
       <span className="spinner" /> 답변 생성 중…
     </span>
   ) : loaded !== null ? (
-    <span className="faint header-status">
-      {readOnly ? '읽기 전용 · ' : ''}
-      {formatDate(loaded.updatedAt)}
-    </span>
+    <>
+      <span className="faint header-status">
+        {readOnly ? '읽기 전용 · ' : ''}
+        {formatDate(loaded.updatedAt)}
+      </span>
+      {drawerButton}
+    </>
   ) : (
     showPanel &&
     (narrow ? (
-      <button type="button" className="header-status-btn" onClick={() => setDrawerOpen(true)}>
-        <Icon name="file" size={13} /> 참고 문서 {panelSources.length}개
-      </button>
+      drawerButton
     ) : (
       <span className="faint header-status">
         <Icon name="clip" size={13} /> {isCompare ? '각 버전 참고 문서 포함' : `참고 ${panelSources.length}개`}
