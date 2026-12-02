@@ -32,14 +32,8 @@ export function NewChatConfirm(): JSX.Element | null {
       >
         <Icon name="info" size={28} className="state-icon" />
         <h2 id="new-chat-title">새 대화를 시작할까요?</h2>
-        <p>
-          {prompt.lines.map((line, i) => (
-            <span key={line}>
-              {i > 0 && <br />}
-              {line}
-            </span>
-          ))}
-        </p>
+        {/* one paragraph even with two warnings (design.md §4 모달) */}
+        <p>{prompt.lines.join(' ')}</p>
         <button type="button" className="btn btn-primary btn-block" onClick={() => resolveNewChat(true)}>
           새 대화
         </button>
