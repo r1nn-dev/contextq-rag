@@ -9,7 +9,7 @@ Working rules for AI agents in `frontend/`. The root `AGENTS.md` also applies; t
 ## §1 Absolute Rules
 
 1. **SSE uses `fetch` + `ReadableStream` only.** Do not use `EventSource` — it cannot send the `Authorization` header (`docs/adr/ADR-003-sse-fetch-stream.md`). ESLint rejects `EventSource`.
-2. **Keep the Access Token in memory only.** Do not write tokens to `localStorage`, `sessionStorage`, or IndexedDB (`docs/planning/policy.md` > §1.2 > "메모리에만 보관"). ESLint rejects `localStorage` and `sessionStorage`.
+2. **Keep the Access Token in memory only.** Do not write tokens to `localStorage`, `sessionStorage`, or IndexedDB (`docs/planning/policy.md` > §1.2 > "메모리에만 보관"). ESLint rejects `localStorage` and `sessionStorage`. The only exception is the theme choice (`localStorage` key `contextq-theme`, `light` or `dark`) in `src/hooks/useTheme.ts` and `public/theme-init.js` (`docs/ui/design.md` > §5 > "저장").
 3. **Read the version list from the meta API only.** Do not hardcode framework or version strings (`docs/planning/policy.md` > §3 소스·버전 정책 > "버전 문자열을 하드코딩하지 않는다(UI-01)").
 4. **Assume the same origin.** The backend allows no CORS (`docs/planning/policy.md` > §11 > "CORS 미허용"). Call relative `/api/...` paths prefixed by `import.meta.env.VITE_API_BASE_URL`. Do not hardcode a host or port. In development, the Vite proxy forwards `/api` to the backend.
 5. **Do not change API contracts here.** If a screen needs a new field or endpoint, stop and propose a change to `docs/specs/api-spec.md` first.
