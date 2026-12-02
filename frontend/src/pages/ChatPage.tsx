@@ -27,6 +27,7 @@ import type { Source } from '@/types/sources'
 import { finishedCitedRanks } from '@/utils/citations'
 import { formatDate } from '@/utils/format'
 import { differingSnapshots, snapshotHint, type SnapshotInfo } from '@/utils/snapshot'
+import { EXAMPLE_QUESTIONS, pickQuestions } from '@/utils/suggestions'
 import '@/styles/chat.css'
 import '@/styles/compare.css'
 
@@ -35,8 +36,6 @@ const READ_ONLY_CODES = new Set(['CONVERSATION_FULL', 'SOURCE_UNAVAILABLE'])
 function freshToken(state: unknown): number {
   return isRecord(state) && typeof state.fresh === 'number' ? state.fresh : 0
 }
-
-const COMPARE_SUGGESTIONS = ['invoke() 사용법', '메모리 구성 방법', 'Retriever 설정']
 
 /** Follow new text only while the reader is this close to the bottom (px). */
 const FOLLOW_THRESHOLD = 80
@@ -99,6 +98,8 @@ export function ChatPage(): JSX.Element {
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   const [pickedMode, setPickedMode] = useState<ChatMode>('SINGLE')
   const [draft, setDraft] = useState('')
+  // picked once per page so the chips do not change under the pointer (design.md §4.2 예시 질문)
+  const [examples] = useState(() => pickQuestions(EXAMPLE_QUESTIONS, 3))
   const [focusKey, setFocusKey] = useState<string | null>(null)
   const [activeRank, setActiveRank] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<ConversationDetail | null>(null)
@@ -525,7 +526,7 @@ export function ChatPage(): JSX.Element {
                 {composer('center')}
                 {isCompare && (
                   <div className="suggestions">
-                    {COMPARE_SUGGESTIONS.map((q) => (
+                    {examples.map((q) => (
                       <button key={q} type="button" className="chip" onClick={() => setDraft(q)}>
                         {q}
                       </button>
