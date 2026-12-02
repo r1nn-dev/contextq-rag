@@ -36,7 +36,7 @@ const SAMPLE_ANSWERS = [
 
 export function LandingPage(): JSX.Element {
   const { sources } = useSources()
-  const { status, user } = useAuth()
+  const { status, user, logout } = useAuth()
   const framework = frameworkName(sources) ?? '기술'
   const labels = sources.map((s) => s.versionLabel).join(' · ')
 
@@ -58,6 +58,9 @@ export function LandingPage(): JSX.Element {
             <Link to="/chat" className="btn btn-primary btn-sm">
               채팅으로 가기
             </Link>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => void logout()}>
+              로그아웃
+            </button>
           </>
         )}
         {status === 'guest' && (

@@ -31,8 +31,13 @@ function subscribe(listener: () => void): () => void {
 /** Sets the theme for this page load. The CSS reads <html data-theme>. */
 export function setTheme(theme: Theme): void {
   manual = theme
-  document.documentElement.dataset.theme = theme
+  const root = document.documentElement
+  // switch every color at once; elements with a color transition would otherwise fade late
+  // and leave a trail (design.md §5 전환 순간)
+  root.classList.add('theme-switching')
+  root.dataset.theme = theme
   listeners.forEach((listener) => listener())
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')))
 }
 
 export function useTheme(): { theme: Theme; toggle: () => void } {
