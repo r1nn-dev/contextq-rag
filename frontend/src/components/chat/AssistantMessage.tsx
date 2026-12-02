@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '@/components/common/Icon'
 import type { Turn } from '@/hooks/useSseQuery'
 import { errorGuide } from '@/utils/errorGuide'
+import type { SnapshotInfo } from '@/utils/snapshot'
 import { CompareResultView, type CompareSideInfo } from './CompareResultView'
 import { Markdown, type CitationContext } from './Markdown'
 
@@ -15,15 +16,9 @@ const NO_CONTEXT_REASON: Record<string, string> = {
 
 const NO_CONTEXT_SUGGESTIONS = ['LCEL 체인 구성 방법', 'ChatModel vs LLM 차이', 'Retriever 사용법']
 
-export interface SnapshotInfo {
-  label: string
-  commitSha: string
-  ingestedAt: string
-}
-
 interface AssistantMessageProps {
   turn: Turn
-  /** one snapshot for single mode, two (A, B) for compare mode */
+  /** only snapshots that differ from the composer hint line (policy §7 스냅샷 표시) */
   snapshots: SnapshotInfo[]
   versionLabel: string
   /** set for compare-mode turns */
@@ -37,7 +32,8 @@ interface AssistantMessageProps {
 }
 
 export function SnapshotLine({ snapshot }: { snapshot: SnapshotInfo }): JSX.Element {
-  // policy §7 스냅샷 표시: "v1.x · e4f5a6b · 2026-10-05 수집"
+  // policy §7 스냅샷 표시: under an answer only when it differs from the hint line,
+  // "v1.x · e4f5a6b · 2026-10-05 수집"
   return (
     <span className="snapshot">
       {snapshot.label} · {snapshot.commitSha.slice(0, 7)} · {snapshot.ingestedAt} 수집
