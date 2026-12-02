@@ -40,6 +40,25 @@ class SignupControllerTest {
   }
 
   @Test
+  void passwordOverBcryptByteLimitIsInvalidRequest() throws Exception {
+    // 27 characters (within 8~64) but 77 UTF-8 bytes: BCrypt accepts at most 72
+    mockMvc
+        .perform(signup("bytes" + System.nanoTime() + "@example.com", "a1" + "가".repeat(25)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("INVALID_REQUEST"))
+        .andExpect(jsonPath("$.error.details.length()").value(1))
+        .andExpect(jsonPath("$.error.details[0].field").value("password"));
+  }
+
+  @Test
+  void passwordAtBcryptByteLimitIsAccepted() throws Exception {
+    // 2 + 23 * 3 + 1 = 72 bytes
+    mockMvc
+        .perform(signup("edge" + System.nanoTime() + "@example.com", "a1" + "가".repeat(23) + "b"))
+        .andExpect(status().isCreated());
+  }
+
+  @Test
   void duplicateEmailIsInvalidRequest() throws Exception {
     String email = "twice" + System.nanoTime() + "@example.com";
     mockMvc.perform(signup(email, "pass1234")).andExpect(status().isCreated());
