@@ -31,6 +31,32 @@ class ChatStreamRequestTest {
   }
 
   @Test
+  void unicodeSpaceOnlyQuestionIsRejected() {
+    // NBSP, figure space, narrow NBSP, NEL: ai-server strips these, so they must not pass here
+    for (String space : new String[] {"\u00a0", "\u2007", "\u202f", "\u0085", "\u3000"}) {
+      assertThat(fields(single(space.repeat(3), "langchain_v03"))).containsExactly("question");
+    }
+  }
+
+  @Test
+  void unicodeSpaceIsTrimmedLikeAiServer() {
+    ChatStreamRequest req = single("\u00a0 Agent 생성 \u202f", "langchain_v03");
+
+    assertThat(validator.validate(req)).isEmpty();
+    assertThat(req.trimmedQuestion()).isEqualTo("Agent 생성");
+  }
+
+  @Test
+  void nulCharacterIsRejected() {
+    Set<ConstraintViolation<ChatStreamRequest>> violations =
+        validator.validate(single("LangChain\u0000 체인", "langchain_v03"));
+
+    assertThat(violations)
+        .extracting(v -> v.getMessage())
+        .containsExactly(QuestionText.NUL_MESSAGE);
+  }
+
+  @Test
   void questionLimitCountsTrimmedCharacters() {
     String exactly1000 = "가".repeat(1000);
 
