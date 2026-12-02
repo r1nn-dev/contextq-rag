@@ -312,7 +312,8 @@ export function ChatPage(): JSX.Element {
     return (
       <div className="center-fill">
         <Icon name="alert" size={28} className="state-icon" />
-        <h2>질문할 수 있는 버전이 없습니다</h2>
+        {/* a failed request and an empty catalog are different situations */}
+        <h2>{status === 'error' ? '버전 목록을 불러오지 못했습니다' : '질문할 수 있는 버전이 없습니다'}</h2>
         <p className="muted">{errorMessage ?? '활성화된 문서 인덱스가 없습니다. 잠시 후 다시 시도해주세요.'}</p>
         <button type="button" className="btn btn-outline btn-sm" onClick={reload}>
           다시 불러오기
