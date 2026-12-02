@@ -565,3 +565,12 @@
   border-top: 1px solid var(--border);
   font-size: 13px;
 }
+/* saved conversation: the snapshot hint sits at the right end of the button row */
+.chat-actions-hint {
+  margin-left: auto;
+  font-size: 12px;
+}
+/* commit SHA on hover (policy §7 스냅샷 표시) */
+.snapshot-hint {
+  cursor: help;
+}

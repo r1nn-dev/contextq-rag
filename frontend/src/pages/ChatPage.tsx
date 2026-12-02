@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fetchConversation } from '@/api/conversations'
 import { ApiError } from '@/api/http'
-import { AssistantMessage, type SnapshotInfo } from '@/components/chat/AssistantMessage'
+import { AssistantMessage } from '@/components/chat/AssistantMessage'
 import type { CompareSideInfo } from '@/components/chat/CompareResultView'
-import { Composer } from '@/components/chat/Composer'
+import { Composer, SnapshotHintText } from '@/components/chat/Composer'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
 import { Icon } from '@/components/common/Icon'
@@ -25,6 +25,7 @@ import type { ConversationDetail } from '@/types/conversation'
 import type { Source } from '@/types/sources'
 import { finishedCitedRanks } from '@/utils/citations'
 import { formatDate } from '@/utils/format'
+import { differingSnapshots, snapshotHint, type SnapshotInfo } from '@/utils/snapshot'
 import '@/styles/chat.css'
 import '@/styles/compare.css'
 
@@ -54,6 +55,14 @@ function snapshotsOf(turn: Turn, sources: Source[]): SnapshotInfo[] {
   }
   if (meta.commitSha === undefined || meta.ingestedAt === undefined) return []
   return [{ label: labelOf(sources, meta.sourceKey), commitSha: meta.commitSha, ingestedAt: meta.ingestedAt }]
+}
+
+/** Active index of each version the next question will use; a disabled version has none. */
+function activeSnapshotsOf(sources: Source[], keys: (string | null)[]): SnapshotInfo[] {
+  return keys.flatMap((key) => {
+    const s = findSource(sources, key)
+    return s === null ? [] : [{ label: s.versionLabel, commitSha: s.activeRun.commitSha, ingestedAt: s.activeRun.ingestedAt }]
+  })
 }
 
 function compareSides(sources: Source[], turn: Turn): { a: CompareSideInfo; b: CompareSideInfo } {
@@ -207,6 +216,9 @@ export function ChatPage(): JSX.Element {
   const labelA = labelOf(sources, keyA)
   const labelB = labelOf(sources, keyB)
   const framework = frameworkName(sources) ?? '공식 문서'
+  // one line for the whole conversation instead of one per answer (policy §7 스냅샷 표시)
+  const activeSnapshots = activeSnapshotsOf(sources, isCompare ? [keyA, keyB] : [sourceKey])
+  const hint = snapshotHint(activeSnapshots)
   // the tab-local count is approximate; the input stays enabled so the server's
   // GUEST_QUOTA_EXCEEDED response decides and opens the login modal
   const exhausted = isGuest && guest.used >= guest.limit
@@ -404,6 +416,7 @@ export function ChatPage(): JSX.Element {
       streaming={busy}
       autoFocus={placement === 'center' || continuing}
       placement={placement}
+      snapshot={hint}
     />
   )
 
@@ -428,6 +441,11 @@ export function ChatPage(): JSX.Element {
         <button type="button" className="btn btn-outline" onClick={startNew}>
           새 대화
         </button>
+        {hint !== null && (
+          <span className="faint chat-actions-hint">
+            <SnapshotHintText hint={hint} />
+          </span>
+        )}
       </div>
     )
   } else {
@@ -464,8 +482,7 @@ export function ChatPage(): JSX.Element {
                     <h2>{source?.displayName ?? framework} 공식 문서에 질문하세요</h2>
                     {source !== null && (
                       <p>
-                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.commitSha.slice(0, 7)} ·{' '}
-                        {source.activeRun.ingestedAt} 수집
+                        이 버전 문서에서 찾은 내용으로만 답합니다 · {source.activeRun.ingestedAt} 수집
                       </p>
                     )}
                   </>
@@ -489,7 +506,7 @@ export function ChatPage(): JSX.Element {
                   <div className="user-bubble">{turn.question}</div>
                   <AssistantMessage
                     turn={turn}
-                    snapshots={snapshotsOf(turn, sources)}
+                    snapshots={differingSnapshots(snapshotsOf(turn, sources), activeSnapshots)}
                     versionLabel={
                       turn.request.mode === 'COMPARE'
                         ? `${labelOf(sources, turn.request.sourceKeyA)} · ${labelOf(sources, turn.request.sourceKeyB)}`
