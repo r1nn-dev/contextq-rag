@@ -22,6 +22,7 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
 
 /**
  * Maps every failure to the common error body (api-spec §0.3, policy §9.2).
@@ -86,7 +87,29 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(HttpMessageNotReadableException.class)
   ResponseEntity<ApiResponse<Void>> handleUnreadable(HttpMessageNotReadableException e) {
-    return invalid(HttpStatus.BAD_REQUEST, List.of(new FieldReason("body", "요청 본문을 읽을 수 없습니다.")));
+    String field = topLevelField(e);
+    FieldReason reason =
+        field == null
+            ? new FieldReason("body", "요청 본문을 읽을 수 없습니다.")
+            : new FieldReason(field, "형식이 올바르지 않습니다.");
+    return invalid(HttpStatus.BAD_REQUEST, List.of(reason));
+  }
+
+  /**
+   * Top-level property where JSON binding failed ({@code history} for {@code history[0].content}),
+   * so the client sees which field is wrong (api-spec §3.1); null for syntax errors.
+   */
+  private static String topLevelField(HttpMessageNotReadableException e) {
+    for (Throwable t = e.getCause(); t != null; t = t.getCause()) {
+      if (t instanceof JacksonException je) {
+        return je.getPath().stream()
+            .map(JacksonException.Reference::getPropertyName)
+            .filter(name -> name != null)
+            .findFirst()
+            .orElse(null);
+      }
+    }
+    return null;
   }
 
   @ExceptionHandler(MissingServletRequestParameterException.class)

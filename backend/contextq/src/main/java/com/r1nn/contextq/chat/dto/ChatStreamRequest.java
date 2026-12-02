@@ -87,7 +87,7 @@ public record ChatStreamRequest(
 
   /** Trimmed question text actually stored and sent to ai-server. */
   public String trimmedQuestion() {
-    return question.strip();
+    return QuestionText.Validator.strip(question);
   }
 
   /**
