@@ -27,6 +27,20 @@ class CodePointsTest {
   }
 
   @Test
+  void loneSurrogateIsFoundAnywhere() {
+    assertThat(CodePoints.hasLoneSurrogate("\ud800 abc")).isTrue();
+    assertThat(CodePoints.hasLoneSurrogate("abc \udc00")).isTrue();
+    assertThat(CodePoints.hasLoneSurrogate("\udc00\ud800")).isTrue(); // reversed pair
+    assertThat(CodePoints.hasLoneSurrogate("abc \ud800")).isTrue(); // high at the end
+  }
+
+  @Test
+  void pairedSurrogatesAreNotLone() {
+    assertThat(CodePoints.hasLoneSurrogate("😀 가 abc 😀")).isFalse();
+    assertThat(CodePoints.hasLoneSurrogate("")).isFalse();
+  }
+
+  @Test
   void cutAtExactLimitKeepsLeadingCharacters() {
     assertThat(CodePoints.truncate("가나다라", 2)).isEqualTo("가나");
   }

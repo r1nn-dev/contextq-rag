@@ -21,4 +21,22 @@ public final class CodePoints {
     }
     return value.substring(0, value.offsetByCodePoints(0, max));
   }
+
+  /**
+   * Whether {@code value} has a surrogate without its pair. JSON {@code "\ud800"} decodes to one;
+   * ai-server rejects it with 400, which the relay reports as 503, so it must be refused here.
+   */
+  public static boolean hasLoneSurrogate(String value) {
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      if (Character.isHighSurrogate(c)
+          && i + 1 < value.length()
+          && Character.isLowSurrogate(value.charAt(i + 1))) {
+        i++; // a whole pair, e.g. an emoji
+      } else if (Character.isSurrogate(c)) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

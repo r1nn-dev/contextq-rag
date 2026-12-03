@@ -70,7 +70,43 @@ class ChatStreamRequestTest {
 
     assertThat(violations)
         .extracting(v -> v.getMessage())
-        .containsExactly(QuestionText.NUL_MESSAGE);
+        .containsExactly(QuestionText.INVALID_CHARACTER_MESSAGE);
+  }
+
+  @Test
+  void loneSurrogateIsRejected() {
+    // JSON "\ud800" decodes to a lone surrogate; ai-server rejects it, which surfaced as 503
+    for (String question : new String[] {"\ud800 abc", "abc \udc00", "\udc00\ud800 abc"}) {
+      Set<ConstraintViolation<ChatStreamRequest>> violations =
+          validator.validate(single(question, "langchain_v03"));
+
+      assertThat(violations)
+          .extracting(v -> v.getMessage())
+          .containsExactly(QuestionText.INVALID_CHARACTER_MESSAGE);
+    }
+  }
+
+  @Test
+  void emojiQuestionPasses() {
+    assertThat(validator.validate(single("에이전트 만드는 법 😀", "langchain_v03"))).isEmpty();
+  }
+
+  @Test
+  void guestHistoryWithLoneSurrogateIsRejected() {
+    ChatStreamRequest req =
+        new ChatStreamRequest(
+            null,
+            "그거 예시 보여줘",
+            ConversationMode.SINGLE,
+            "langchain_v1x",
+            null,
+            null,
+            List.of(new ChatStreamRequest.HistoryItem("assistant", "답변 \ud800")));
+
+    assertThatThrownBy(req::guestHistory)
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.getDetails().getFirst().field()).isEqualTo("history"));
   }
 
   @Test
