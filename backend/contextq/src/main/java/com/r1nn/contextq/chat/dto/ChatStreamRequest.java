@@ -58,8 +58,8 @@ public record ChatStreamRequest(
    * Guest history re-validated and truncated by the server (api-spec §3.1): the newest 6 messages,
    * each cut to 2,000 characters. Logged-in users never use this (their history is the DB).
    *
-   * @throws BusinessException {@code INVALID_REQUEST} (field {@code history}) for an unknown role
-   *     or a missing content
+   * @throws BusinessException {@code INVALID_REQUEST} (field {@code history}) for an unknown role,
+   *     a missing content or a content with a lone surrogate (ai-server would reject it)
    */
   public List<Map<String, String>> guestHistory() {
     if (history == null || history.isEmpty()) {
@@ -71,6 +71,9 @@ public record ChatStreamRequest(
           || !HISTORY_ROLES.contains(item.role())
           || item.content() == null) {
         throw BusinessException.invalidField("history", "role은 user·assistant이고 content가 있어야 합니다.");
+      }
+      if (CodePoints.hasLoneSurrogate(item.content())) {
+        throw BusinessException.invalidField("history", "이전 대화에 사용할 수 없는 문자가 있습니다.");
       }
     }
     int from = Math.max(0, history.size() - HISTORY_MAX_MESSAGES);
