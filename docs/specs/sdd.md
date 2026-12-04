@@ -302,7 +302,7 @@ data: {
 
 | ID | 항목 | 목표 |
 | --- | --- | --- |
-| NFR-P1 | TTFT (단일 모드) | EC2 t3.small에서 p95 ≤ 3초 (E5 실험) |
+| NFR-P1 | TTFT (단일 모드) | 배포 환경 20회 p50 ≤ 3초, p95 ≤ 5초 (E5 실험, 정책서 §11) |
 | NFR-P2 | Retriever 지연 | p95 ≤ 500ms (8.3-1) |
 | NFR-P3 | EmbeddingClient 지연 | p95 ≤ 200ms (8.3-2) |
 | NFR-P4 | 비교 모드 응답 완료 | Structured Outputs 비스트리밍 p95 ≤ 30초 |
