@@ -174,6 +174,8 @@ class DoneEvent:
     model: str | None = None
     prompt_version: str | None = None
     compare_result: dict[str, Any] | None = None  # 비교 모드만 (후처리 뒤, snake_case 그대로)
+    # 단일 모드 답변 심볼 경고 (API 명세 §3.1). None = 검사하지 않음 → 필드 생략
+    symbol_warnings: list[dict[str, Any]] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
@@ -189,6 +191,8 @@ class DoneEvent:
         }
         if self.compare_result is not None:
             data["compareResult"] = self.compare_result
+        if self.symbol_warnings is not None:
+            data["symbolWarnings"] = self.symbol_warnings
         return data
 
 

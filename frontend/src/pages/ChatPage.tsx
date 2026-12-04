@@ -552,6 +552,7 @@ export function ChatPage(): JSX.Element {
                     }
                     compare={turn.request.mode === 'COMPARE' ? compareSides(sources, turn) : undefined}
                     canRetry={!readOnly}
+                    sourceLabel={(key) => labelOf(sources, key)}
                     onRetry={() => submit(turn.question)}
                     onCitation={(rank) => {
                       setFocusKey(turn.key)

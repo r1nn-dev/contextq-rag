@@ -23,10 +23,13 @@ public class IndexStatusService {
 
   private final AiServerIndexClient indexClient;
   private final UsageSummaryService usage;
+  private final IngestProfile ingestProfile;
 
-  public IndexStatusService(AiServerIndexClient indexClient, UsageSummaryService usage) {
+  public IndexStatusService(
+      AiServerIndexClient indexClient, UsageSummaryService usage, IngestProfile ingestProfile) {
     this.indexClient = indexClient;
     this.usage = usage;
+    this.ingestProfile = ingestProfile;
   }
 
   /**
@@ -40,6 +43,6 @@ public class IndexStatusService {
       log.warn("admin_index_status_unavailable", e);
       throw new BusinessException(ErrorCode.AI_UNAVAILABLE);
     }
-    return IndexStatusResponse.of(index, usage.summary());
+    return IndexStatusResponse.of(ingestProfile.enabled(), index, usage.summary());
   }
 }
