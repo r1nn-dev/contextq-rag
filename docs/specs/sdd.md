@@ -287,6 +287,7 @@ data: {
 | AUTH-02 | 익명 세션 제한 | 비로그인 5회 질문 후 로그인 요구 | AI-BE | P0 |
 | AUTH-03 | 관리자 역할 분리 | `role=ADMIN` 만 `/api/v1/admin/*` 접근 허용 | AI-BE | P0 |
 | AUTH-04 | 일일 쿼터 100 | 로그인 사용자 하루 100회 초과 시 429 | AI-BE | P1 |
+| AUTH-05 | 계정 정보 | `GET /api/v1/auth/me`에 오늘 이용량(`usage`) 포함 | AI-BE | P1 |
 | HIST-01 | 대화·메시지·출처 저장 | PostgreSQL `conversation`, `message`, `source` 테이블 | AI-BE | P1 |
 | HIST-02 | 이력 조회·계속하기 | 목록·상세 API, 이어서 질문 시 `conversation_id` 연결 | AI-BE | P1 |
 | HIST-03 | 대화 삭제 | `DELETE /api/v1/conversations/{conversationId}`, 상태값 삭제 | AI-BE | P1 |

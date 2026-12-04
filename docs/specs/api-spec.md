@@ -420,7 +420,7 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
 - **Method / URI**: `GET /api/v1/auth/me`
 - **인증**: JWT 필수
 - **Idempotency**: 멱등
-- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화에 사용.
+- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화와 계정 정보 화면에 사용.
 
 **응답 200**
 
@@ -432,10 +432,23 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
     "userId":    12,
     "email":     "user@example.com",
     "role":      "ROLE_USER",
-    "createdAt": "2026-10-01T10:15:30Z"
+    "createdAt": "2026-10-01T10:15:30Z",
+    "usage": {
+      "dailyLimit": 100,
+      "usedToday":  12,
+      "resetsAt":   "2026-10-01T15:00:00Z"
+    }
   }
 }
 ```
+
+| 필드 | 설명 |
+| --- | --- |
+| `usage.dailyLimit` | 로그인 사용자 일일 질문 한도(정책서 §8.1). 관리자도 같다 |
+| `usage.usedToday` | 오늘(KST 00:00 이후) USER 메시지 `quota_cost` 합계. 비교 질문은 2로 센다. 삭제한 대화의 질문도 포함한다(정책서 §6.1) |
+| `usage.resetsAt` | 다음 KST 00:00을 UTC ISO-8601로 나타낸 값 |
+
+- `usedToday`는 조회 시점 값이며 잠그지 않는다. 질문 수락 시 한도 판정(§3.1)은 따로 잠근 뒤 다시 센다.
 
 **에러**
 
