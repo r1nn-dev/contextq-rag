@@ -7,8 +7,9 @@
     uv run python -m src.ingest.cli snapshot --run 12 [--out data/snapshots]
     uv run python -m src.ingest.cli restore --snapshot data/snapshots/snapshot-….tar.gz [--activate]
 
-수집·임베딩 명령(`ingest`)은 prod 프로필이거나 `INGEST_ENABLED`가 꺼져 있으면 등록하지 않는다
-(정책서 §4.5 운영 수집 금지, INV-17). 활성화·롤백은 모든 프로필에서 쓸 수 있다.
+수집·임베딩 명령(`ingest`)은 local·staging 프로필이면서 `INGEST_ENABLED`가 켜져 있을
+때만 쓴다(정책서 §9.1 프로필별 기능 매트릭스, §4.5 운영 수집 금지, INV-17).
+활성화·롤백은 모든 프로필에서 쓸 수 있다.
 `smoke`는 ACTIVE run에 스모크 질문만 다시 돌리고 인덱스 상태는 바꾸지 않는다(정책서 §4.4).
 `snapshot`은 run 하나를 스냅샷 파일로 내보낸다(정책서 §4.5). DB는 읽기만 한다.
 `restore`는 스냅샷을 같은 run id로 복원·검증하고, `--activate`면 이어서 활성화한다(모든 프로필).
@@ -34,7 +35,12 @@ from src.ingest.activation import (
 )
 from src.ingest.collect import is_commit_sha
 from src.ingest.embedder import OpenAIEmbeddingClient
-from src.ingest.factory import ingest_dependencies, ingest_options, service_tau
+from src.ingest.factory import (
+    ingest_api_allowed,
+    ingest_dependencies,
+    ingest_options,
+    service_tau,
+)
 from src.ingest.pipeline import IngestFailedError, run_ingest
 from src.ingest.reload import notify_reload
 from src.ingest.runs import InvalidTransitionError, SourceNotFoundError
@@ -53,7 +59,11 @@ INGEST_COMMANDS = ("ingest",)
 
 
 def ingest_allowed(settings: Settings) -> bool:
-    return settings.app_profile != "prod" and settings.ingest_enabled
+    """수집 명령 허용 — 관리자 재수집 API와 같은 기준(정책서 §9.1).
+
+    local·staging 프로필이면서 `INGEST_ENABLED`가 켜져 있어야 한다. loadtest·prod는 거부한다.
+    """
+    return ingest_api_allowed(settings)
 
 
 def _commit_sha(value: str) -> str:
