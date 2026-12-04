@@ -1,7 +1,7 @@
 // Assistant side of one turn: loading → streaming → done / NO_CONTEXT / error.
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Icon } from '@/components/common/Icon'
 import type { Turn } from '@/hooks/useSseQuery'
 import { errorGuide } from '@/utils/errorGuide'

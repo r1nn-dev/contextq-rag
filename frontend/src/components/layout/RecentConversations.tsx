@@ -1,6 +1,6 @@
 // Sidebar "최근 대화" (docs/ui/screenshots/06, 14).
 
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
 import { Icon } from '@/components/common/Icon'
 import { useConversationList } from '@/hooks/useConversationList'
 import { useSources, versionTone } from '@/hooks/useSources'
