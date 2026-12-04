@@ -1326,6 +1326,7 @@ data: {"event":"done", "status":"NO_CONTEXT", "statusReason":"LOW_SIMILARITY", "
 | 그 밖의 `finishReason`(예: `content_filter`) | `done` PARTIAL, `statusReason`=대문자 사유 |
 | 유사도 미달 | `meta(noContext=true)` → `done` NO_CONTEXT, `LOW_SIMILARITY` |
 | sentinel `[[NO_ANSWER]]` | `meta`(sources 포함) → `done` NO_CONTEXT, `LLM_ABSTAIN` (토큰 없음) |
+| 답변 본문 뒤의 sentinel | sentinel부터 끝까지 버리고 앞부분만 토큰으로 보냄. 종결은 위 `finishReason` 규칙 그대로(`stop`이면 COMPLETED, 정책서 §5.4) |
 | 단일 스트림 120초 초과 | 토큰 ≥ 1: `done` PARTIAL, 0개: `done` FAILED — 둘 다 `statusReason=MAX_DURATION` |
 | 질의 임베딩·OpenAI 생성 실패 | `error` `LLM_ERROR` (`partial` = 토큰 수신 여부) |
 | 스트림 중 인덱스 오류(컬렉션 삭제 등) | `error` + 해당 코드(`INDEX_NOT_ACTIVE` 등) |
