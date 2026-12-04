@@ -19,7 +19,6 @@ import com.r1nn.contextq.global.config.QuotaProperties;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -69,9 +68,6 @@ public class ChatMessageService {
   private final MessageSourceRepository sources;
   private final Clock clock;
   private final QuotaProperties quota;
-
-  /** Daily quota resets at 00:00 KST (policy §8.1). */
-  static final ZoneId QUOTA_ZONE = ZoneId.of("Asia/Seoul");
 
   public ChatMessageService(
       ConversationRepository conversations,
@@ -286,8 +282,7 @@ public class ChatMessageService {
    */
   private void requireDailyQuota(Long userId, int cost) {
     messages.lockUserForQuota(userId);
-    Instant startOfDay =
-        clock.instant().atZone(QUOTA_ZONE).toLocalDate().atStartOfDay(QUOTA_ZONE).toInstant();
+    Instant startOfDay = DailyUsageService.startOfDay(clock.instant());
     if (messages.sumQuotaCostSince(userId, startOfDay) + cost > quota.daily()) {
       throw new BusinessException(ErrorCode.DAILY_QUOTA_EXCEEDED);
     }
@@ -343,8 +338,11 @@ public class ChatMessageService {
     return String.join("\n", summaries);
   }
 
+  /**
+   * Missing, foreign and deleted conversations all answer CONVERSATION_NOT_FOUND (INV-14, §4.3).
+   */
   private static Conversation owned(Conversation conversation, Long userId) {
-    if (conversation == null || !conversation.isOwnedBy(userId)) {
+    if (conversation == null || !conversation.isVisibleTo(userId)) {
       throw new BusinessException(ErrorCode.CONVERSATION_NOT_FOUND);
     }
     return conversation;

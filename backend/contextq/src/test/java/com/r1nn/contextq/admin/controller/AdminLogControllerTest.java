@@ -113,8 +113,8 @@ class AdminLogControllerTest {
     Long id =
         jdbc.queryForObject(
             "INSERT INTO conversations (user_id, title, mode, source_key, source_key_a,"
-                + " source_key_b, message_count, created_at, updated_at)"
-                + " VALUES (?, 't', ?, ?, ?, ?, 0, now(), now()) RETURNING id",
+                + " source_key_b, message_count, status, created_at, updated_at)"
+                + " VALUES (?, 't', ?, ?, ?, ?, 0, 'ACTIVE', now(), now()) RETURNING id",
             Long.class,
             userId,
             mode,

@@ -9,6 +9,7 @@ import { SourcesProvider } from '@/components/providers/SourcesProvider'
 import { AdminIndexPage } from '@/pages/admin/AdminIndexPage'
 import { AdminLogsPage } from '@/pages/admin/AdminLogsPage'
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
+import { AccountPage } from '@/pages/AccountPage'
 import { ChatPage } from '@/pages/ChatPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { LandingPage } from '@/pages/LandingPage'
@@ -34,6 +35,14 @@ function App(): JSX.Element {
                   element={
                     <RequireAuth>
                       <HistoryPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/account"
+                  element={
+                    <RequireAuth>
+                      <AccountPage />
                     </RequireAuth>
                   }
                 />

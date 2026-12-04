@@ -1,6 +1,7 @@
 package com.r1nn.contextq.chat.service;
 
 import com.r1nn.contextq.chat.domain.Conversation;
+import com.r1nn.contextq.chat.domain.ConversationState;
 import com.r1nn.contextq.chat.domain.Message;
 import com.r1nn.contextq.chat.domain.MessageRole;
 import com.r1nn.contextq.chat.domain.MessageSource;
@@ -61,9 +62,10 @@ public class ConversationReader {
     Limit limit = Limit.of(size + 1);
     List<Conversation> rows =
         before == null
-            ? conversations.findByUserIdOrderByUpdatedAtDescIdDesc(userId, limit)
-            : conversations.findByUserIdAndUpdatedAtBeforeOrderByUpdatedAtDescIdDesc(
-                userId, before, limit);
+            ? conversations.findByUserIdAndStateOrderByUpdatedAtDescIdDesc(
+                userId, ConversationState.ACTIVE, limit)
+            : conversations.findByUserIdAndStateAndUpdatedAtBeforeOrderByUpdatedAtDescIdDesc(
+                userId, ConversationState.ACTIVE, before, limit);
     boolean hasNext = rows.size() > size;
     List<Conversation> page = hasNext ? rows.subList(0, size) : rows;
     List<ConversationSummaryResponse> items =
@@ -81,15 +83,15 @@ public class ConversationReader {
    *
    * <p>Three queries regardless of the message count: conversation, messages, sources.
    *
-   * @throws BusinessException {@code CONVERSATION_NOT_FOUND} for missing and foreign conversations
-   *     alike, so ownership is not revealed (INV-14)
+   * @throws BusinessException {@code CONVERSATION_NOT_FOUND} for missing, foreign and deleted
+   *     conversations alike, so neither ownership nor deletion is revealed (INV-14, §4.3)
    */
   @Transactional(readOnly = true)
   public ConversationDetailResponse detail(Long userId, Long conversationId, CatalogView catalog) {
     Conversation c =
         conversations
             .findById(conversationId)
-            .filter(found -> found.isOwnedBy(userId))
+            .filter(found -> found.isVisibleTo(userId))
             .orElseThrow(() -> new BusinessException(ErrorCode.CONVERSATION_NOT_FOUND));
     String versionLabel = catalog.versionLabel(c);
     Map<Long, List<MessageSource>> cited =

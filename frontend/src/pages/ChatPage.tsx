@@ -8,6 +8,7 @@ import { ApiError } from '@/api/http'
 import { AssistantMessage } from '@/components/chat/AssistantMessage'
 import type { CompareSideInfo } from '@/components/chat/CompareResultView'
 import { Composer } from '@/components/chat/Composer'
+import { DeleteConversationDialog } from '@/components/chat/DeleteConversationDialog'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
 import { Icon } from '@/components/common/Icon'
@@ -105,6 +106,7 @@ export function ChatPage(): JSX.Element {
   const [loaded, setLoaded] = useState<ConversationDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [readOnly, setReadOnly] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   // true while the reader is at the bottom; scrolling up to read stops the auto-follow
@@ -434,6 +436,19 @@ export function ChatPage(): JSX.Element {
     <span className="tag tag-plain">{isCompare ? '비교 모드' : '단일 모드'}</span>
   )
 
+  // saved conversations of a member can be deleted; not while an answer is streaming (design.md §4.2)
+  const deleteButton = loaded !== null && !isGuest && (
+    <button
+      type="button"
+      className="icon-btn"
+      title="대화 삭제"
+      aria-label="대화 삭제"
+      disabled={busy}
+      onClick={() => setDeleting(true)}
+    >
+      <Icon name="trash" size={15} />
+    </button>
+  )
   const header = (
     <header className="page-header">
       {loaded !== null && <h1 className="conv-heading">{loaded.title}</h1>}
@@ -441,6 +456,7 @@ export function ChatPage(): JSX.Element {
       <span className="spacer" />
       {modeControl}
       {status_}
+      {deleteButton}
     </header>
   )
 
@@ -534,6 +550,7 @@ export function ChatPage(): JSX.Element {
                     }
                     compare={turn.request.mode === 'COMPARE' ? compareSides(sources, turn) : undefined}
                     canRetry={!readOnly}
+                    sourceLabel={(key) => labelOf(sources, key)}
                     onRetry={() => submit(turn.question)}
                     onCitation={(rank) => {
                       setFocusKey(turn.key)
@@ -553,6 +570,17 @@ export function ChatPage(): JSX.Element {
       </section>
 
       {limitCode !== null && <GuestLimitModal code={limitCode} onClose={() => setLimitCode(null)} />}
+      {deleting && loaded !== null && (
+        <DeleteConversationDialog
+          conversationId={loaded.conversationId}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false)
+            conversationList.refresh()
+            navigate('/chat', { state: { fresh: Date.now() } })
+          }}
+        />
+      )}
 
       {showPanel && narrow && drawerOpen && <div className="drawer-backdrop" onClick={closeDrawer} aria-hidden="true" />}
       {showPanel && (!narrow || drawerOpen) && (

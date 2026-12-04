@@ -33,6 +33,7 @@ from src.pipeline.generator import OpenAIAnswerGenerator
 from src.pipeline.mock_generator import MockAnswerGenerator
 from src.pipeline.rewriter import OpenAIQueryRewriter
 from src.pipeline.single import Generator, Searcher, SingleModePipeline
+from src.pipeline.symbols import SymbolChecker, SymbolDictionaries, enabled_source_keys
 from src.retrieval.embedding import OpenAIQueryEmbedder
 from src.retrieval.pairs import ComparePairCatalog, PairSource
 from src.retrieval.pointers import PointerCache
@@ -112,6 +113,10 @@ def build_services(settings: Settings, index: IndexServices) -> ChatServices:
         tau_overrides=settings.tau_overrides(),
         rewriter=rewriter,
         interpreted_question=config.generation.interpreted_question,
+        symbols=SymbolChecker(
+            SymbolDictionaries(index.store, pointers),
+            lambda: enabled_source_keys(index.session_factory),
+        ),
     )
     compare = ComparePipeline(
         searcher,

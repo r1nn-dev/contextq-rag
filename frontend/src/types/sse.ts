@@ -76,6 +76,13 @@ export interface CompareResult {
   changes: CompareChange[]
 }
 
+/** Answer code API missing from the selected version's docs (api-spec 3.1, policy §5.5). */
+export interface SymbolWarning {
+  symbol: string
+  /** other source keys whose docs have it; empty when no version has it */
+  foundIn: string[]
+}
+
 export interface DoneEvent {
   event: 'done'
   status: DoneStatus
@@ -84,6 +91,8 @@ export interface DoneEvent {
   usage?: Usage | null
   latency?: Latency | null
   invalidCitations?: Citation[]
+  /** single mode only; absent when the answer was not checked */
+  symbolWarnings?: SymbolWarning[]
   compareResult?: CompareResult | null
 }
 

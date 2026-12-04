@@ -107,7 +107,14 @@ make ingest SOURCE=langchain_v1x STRATEGY=C COMMIT=<40자 커밋 SHA>
 ```
 
 > 수집 원본은 `ai-server/data/raw/{source_key}/`에 run마다 새로 받는다 (`INGEST_DATA_DIR`, `docs/specs/data-sources.md` §2).
-> `INGEST_ENABLED`가 꺼져 있거나 `APP_PROFILE=prod`이면 `FORBIDDEN_IN_PROFILE`로 거부된다.
+> `APP_PROFILE`이 `local`·`staging`이 아니거나 `INGEST_ENABLED`가 꺼져 있으면 `FORBIDDEN_IN_PROFILE`로 거부된다(정책서 §9.1).
+
+관리자 재수집(관리자 화면·`POST /api/v1/admin/index/ingest/{sourceKey}`)은 ai-server 내부 수집 실행 API(`docs/specs/api-spec.md` §6.4)를 거쳐 같은 수집을 ai-server 프로세스 안에서 실행한다.
+
+- ai-server를 `APP_PROFILE=local`(또는 `staging`)·`INGEST_ENABLED=true`로 띄워야 내부 API가 등록된다. 그 밖에는 경로가 없다.
+- 수집은 `git` sparse checkout을 쓰므로 ai-server가 도는 환경에 `git`이 있고 `INGEST_DATA_DIR`에 쓸 수 있어야 한다. 지금 ai-server 컨테이너 이미지에는 `git`이 없으므로, 재수집은 호스트에서 ai-server를 띄워(`uv run uvicorn src.main:app`) 실행한다.
+- run은 READY에서 멈춘다. 활성화는 지금처럼 `make activate-index RUN=<id>`로 한다.
+- 재수집이 도는 중에 ai-server가 재시작되면, 그 run은 다음 기동 때 FAILED(`INTERRUPTED`)로 정리된다. `make ingest`로 만든 run은 정리 대상이 아니다.
 
 > 인덱스 스냅샷(`.tar.gz`)을 받아 `make restore-index SNAPSHOT=<경로>`로 복원하면 빌드를 생략할 수 있다. 스냅샷은 `make snapshot-index RUN=<id>`로 만들고 `infra/scripts/index-snapshot-s3.sh`로 S3에 올리고 받는다(`SNAPSHOT_S3_URI`, `docs/ops/env-reference.md` §1.11). 복원은 같은 run id로 RESTORING → VALIDATING → READY → 활성화까지 진행하며, 같은 run id가 이미 있으면 거부한다(`docs/planning/policy.md` > §4.5).
 

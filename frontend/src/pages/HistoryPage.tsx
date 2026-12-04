@@ -5,7 +5,9 @@ import { Link, useLocation } from 'react-router'
 import { fetchConversations } from '@/api/conversations'
 import { ApiError } from '@/api/http'
 import { Icon } from '@/components/common/Icon'
+import { DeleteConversationDialog } from '@/components/chat/DeleteConversationDialog'
 import { ConversationTag } from '@/components/layout/RecentConversations'
+import { useConversationList } from '@/hooks/useConversationList'
 import { isRecord } from '@/types/api'
 import type { ConversationSummary } from '@/types/conversation'
 import { formatDateTime } from '@/utils/format'
@@ -26,6 +28,8 @@ export function HistoryPage(): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+  const conversationList = useConversationList()
 
   const load = useCallback(async (before: string | null) => {
     setLoading(true)
@@ -81,18 +85,30 @@ export function HistoryPage(): JSX.Element {
         {filtered.map((item) => {
           const badge = item.lastMessageStatus !== null ? STATUS_BADGE[item.lastMessageStatus] : undefined
           return (
-            <Link key={item.conversationId} to={`/chat/${item.conversationId}`} className="history-card">
-              <div className="history-title">{item.title}</div>
-              <div className="history-meta">
-                <ConversationTag item={item} />
-                <span className="tag tag-muted">{item.mode === 'COMPARE' ? '비교 모드' : '단일'}</span>
-                {item.status === 'READ_ONLY' && <span className="tag tag-muted">읽기 전용</span>}
-                {badge !== undefined && <span className={badge.className}>{badge.label}</span>}
-                <span className="faint">메시지 {item.messageCount}개</span>
-                <span className="spacer" />
-                <span className="faint">{formatDateTime(item.updatedAt)}</span>
-              </div>
-            </Link>
+            <div key={item.conversationId} className="history-card-wrap">
+              <Link to={`/chat/${item.conversationId}`} className="history-card">
+                <div className="history-title">{item.title}</div>
+                <div className="history-meta">
+                  <ConversationTag item={item} />
+                  <span className="tag tag-muted">{item.mode === 'COMPARE' ? '비교 모드' : '단일'}</span>
+                  {item.status === 'READ_ONLY' && <span className="tag tag-muted">읽기 전용</span>}
+                  {badge !== undefined && <span className={badge.className}>{badge.label}</span>}
+                  <span className="faint">메시지 {item.messageCount}개</span>
+                  <span className="spacer" />
+                  <span className="faint">{formatDateTime(item.updatedAt)}</span>
+                </div>
+              </Link>
+              {/* a sibling, not inside the link: a button cannot nest in an anchor */}
+              <button
+                type="button"
+                className="icon-btn history-delete"
+                title="대화 삭제"
+                aria-label={`대화 삭제 — ${item.title}`}
+                onClick={() => setDeletingId(item.conversationId)}
+              >
+                <Icon name="trash" size={15} />
+              </button>
+            </div>
           )
         })}
 
@@ -123,6 +139,18 @@ export function HistoryPage(): JSX.Element {
           </div>
         )}
       </div>
+      {deletingId !== null && (
+        <DeleteConversationDialog
+          conversationId={deletingId}
+          onClose={() => setDeletingId(null)}
+          onDeleted={() => {
+            // drop it here and in the sidebar right away (design.md §4.2 대화 삭제)
+            setItems((prev) => prev.filter((item) => item.conversationId !== deletingId))
+            setDeletingId(null)
+            conversationList.refresh()
+          }}
+        />
+      )}
     </div>
   )
 }

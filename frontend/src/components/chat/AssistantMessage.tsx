@@ -7,6 +7,7 @@ import type { Turn } from '@/hooks/useSseQuery'
 import { errorGuide } from '@/utils/errorGuide'
 import type { SnapshotInfo } from '@/utils/snapshot'
 import { EXAMPLE_QUESTIONS, pickQuestions } from '@/utils/suggestions'
+import { symbolWarningView } from '@/utils/symbolWarnings'
 import { CompareResultView, type CompareSideInfo } from './CompareResultView'
 import { Markdown, type CitationContext } from './Markdown'
 
@@ -24,6 +25,8 @@ interface AssistantMessageProps {
   compare?: { a: CompareSideInfo; b: CompareSideInfo }
   /** false for read-only conversations */
   canRetry?: boolean
+  /** source key → version label, for the symbol warning badge */
+  sourceLabel?: (sourceKey: string) => string
   onRetry: () => void
   onCitation: (rank: string) => void
   onSuggest: (question: string) => void
@@ -124,6 +127,7 @@ export function AssistantMessage({
   versionLabel,
   compare,
   canRetry = true,
+  sourceLabel = (key) => key,
   onRetry,
   onCitation,
   onSuggest,
@@ -160,6 +164,7 @@ export function AssistantMessage({
   }
 
   const compareResult = compare !== undefined ? (turn.done?.compareResult ?? null) : null
+  const symbols = compare === undefined ? symbolWarningView(turn.done?.symbolWarnings, sourceLabel) : null
   const hasBody = turn.text !== '' || compareResult !== null
   return (
     <div className={compare !== undefined ? 'answer-group wide' : 'answer-group'}>
@@ -173,9 +178,26 @@ export function AssistantMessage({
           {streaming && <span className="stream-cursor" aria-hidden="true" />}
           {/* only when there is something to show, so no empty line is left under the answer */}
           {turn.phase === 'done' &&
-            (turn.done?.status === 'PARTIAL' || snapshots.length > 0 || Boolean(turn.meta?.rewrittenQuery)) && (
+            (turn.done?.status === 'PARTIAL' ||
+              symbols !== null ||
+              snapshots.length > 0 ||
+              Boolean(turn.meta?.rewrittenQuery)) && (
             <div className="answer-foot">
               {turn.done?.status === 'PARTIAL' && <span className="tag tag-warn">중단됨</span>}
+              {symbols !== null && (
+                <details className="symbol-warning">
+                  <summary className="tag tag-warn">
+                    <Icon name="alert" size={12} /> {symbols.summary}
+                  </summary>
+                  <ul>
+                    {symbols.items.map((item) => (
+                      <li key={item.symbol}>
+                        <code>{item.symbol}</code> — {item.note}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {snapshots.map((snapshot) => (
                 <SnapshotLine key={snapshot.label} snapshot={snapshot} />
               ))}

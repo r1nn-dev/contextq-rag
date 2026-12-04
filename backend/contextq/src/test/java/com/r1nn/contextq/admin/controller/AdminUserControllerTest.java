@@ -48,9 +48,9 @@ class AdminUserControllerTest {
     locked = insertUser("locked", "LOCKED", now.minus(Duration.ofMinutes(5)), now.minusSeconds(10));
     Long conversation =
         jdbc.queryForObject(
-            "INSERT INTO conversations (user_id, title, mode, source_key, message_count,"
-                + " created_at, updated_at) VALUES (?, 't', 'SINGLE', 'langchain_v03', 0, now(),"
-                + " now()) RETURNING id",
+            "INSERT INTO conversations (user_id, title, mode, source_key, message_count, status,"
+                + " created_at, updated_at) VALUES (?, 't', 'SINGLE', 'langchain_v03', 0, 'ACTIVE',"
+                + " now(), now()) RETURNING id",
             Long.class,
             member);
     for (int cost : new int[] {1, 2}) {

@@ -207,6 +207,18 @@ pre {
   background: var(--surface-2);
   color: var(--text-3);
 }
+/* destructive confirm (design.md §4.2 대화 삭제) */
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.btn-danger:disabled {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
 .btn-outline {
   border: 1px solid var(--border-2);
   color: var(--text);

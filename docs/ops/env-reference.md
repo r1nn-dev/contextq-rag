@@ -158,7 +158,7 @@ openssl rand -hex 32
 | 변수명 | 설명 | 예시 / 기본값 | 필수 |
 |---|---|---|---|
 | `APP_PROFILE` | ai-server 실행 프로필. `local` · `staging` · `loadtest` · `prod` 중 하나 | `local` | 선택 |
-| `INGEST_ENABLED` | 수집·임베딩 경로 활성화 | `false` | 선택 |
+| `INGEST_ENABLED` | 수집·임베딩 경로 활성화 — `make ingest` CLI와 관리자 재수집 내부 API(local·staging만 등록, `docs/specs/api-spec.md` §6.4) | `false` | 선택 |
 | `INGEST_DATA_DIR` | 수집 원본(`raw/`)·run 리포트(`reports/`) 저장 루트. ai-server 기준 상대 경로. Git에 올리지 않는다 (`docs/specs/data-sources.md` §2) | `./data` | 선택 |
 | `GITHUB_TOKEN` | 검증 게이트 permalink 전수 검증 시 GitHub 인증 헤더 (정책서 §4.4). 없으면 비인증 요청 | `<placeholder>` | 선택 |
 | `LLM_MOCK` | 생성 단계를 고정 토큰으로 대체하는 mock LLM | `false` | 선택 |

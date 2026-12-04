@@ -10,8 +10,8 @@ from src.ingest.store import collection_name
 pytestmark = pytest.mark.integration
 
 _INSERT_READY = (
-    "INSERT INTO ai.ingest_runs (source_key, status, accept_drift, created_at, updated_at)"
-    " VALUES ('langchain_v1x', 'READY', false, now(), now()) RETURNING id"
+    "INSERT INTO ai.ingest_runs (source_key, status, accept_drift, triggered_by, created_at,"
+    " updated_at) VALUES ('langchain_v1x', 'READY', false, 'CLI', now(), now()) RETURNING id"
 )
 
 

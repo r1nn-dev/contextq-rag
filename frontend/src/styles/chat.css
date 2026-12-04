@@ -596,3 +596,21 @@
   font-size: 12px;
   line-height: 1.5;
 }
+
+/* symbol warning badge under an answer (design.md §4.2 심볼 경고) */
+.symbol-warning summary {
+  cursor: pointer;
+  list-style: none;
+}
+.symbol-warning summary::-webkit-details-marker {
+  display: none;
+}
+.symbol-warning ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.symbol-warning code {
+  font-family: var(--mono);
+}
