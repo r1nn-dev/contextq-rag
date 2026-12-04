@@ -1,10 +1,10 @@
 # ADR-001: Spring Boot + FastAPI 이중 서버 구조
 
 ## Status
-Draft
+Accepted
 
 ## Date
-2026-11-14
+2026-11-14 (2026-12-04 개정: 구현 완료로 Accepted)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 시스템 아키텍처 다이어그램
 
-> 수정일: 2026-11-18
+> 수정일: 2026-12-04
 
 ---
 
@@ -74,7 +74,7 @@ graph LR
         A["React SPA\nSSE 스트림 파싱\n출처 카드 렌더링"]
     end
     subgraph "Application / Business (Java)"
-        B["Spring Boot\nJWT 인증·게스트 세션·이용량 제어\n대화·메시지·출처 영구 보존\nai-server 프록시 (WebClient)"]
+        B["Spring Boot\nJWT 인증·게스트 세션·이용량 제어\n대화·메시지·출처 보존(대화 삭제는 상태값)\nai-server 프록시 (WebClient)"]
     end
     subgraph "AI / RAG (Python)"
         C["FastAPI\n질의 재작성·임베딩·벡터 검색\n프롬프트 조립·LLM 스트리밍\n인덱스 수집·검증·활성화"]
@@ -464,10 +464,12 @@ sequenceDiagram
     participant VDB as Chroma
 
     Note over Admin,BE: prod 프로필 → 403 FORBIDDEN_IN_PROFILE (RAG-10)
-    Admin->>BE: POST /api/v1/admin/ingest/{sourceKey}<br/>{acceptDrift: false}
-    BE->>DB: INSERT ai.ingest_runs(status=PENDING, source_key)
+    Admin->>BE: POST /api/v1/admin/index/ingest/{sourceKey}<br/>{acceptDrift: false}
+    BE->>AI: POST /internal/v1/pipeline/ingest {sourceKey, acceptDrift}
+    AI->>DB: INSERT ai.ingest_runs(status=PENDING, source_key)
+    AI-->>BE: 202 {runId: N, status: PENDING}
     BE-->>Admin: 202 {ingestRunId: N}
-    BE->>AI: POST /internal/v1/pipeline/ingest {runId, sourceKey} [비동기 위임]
+    Note over AI: 같은 프로세스의 백그라운드 작업으로 수집 실행 (ADR-005 개정)
 
     AI->>DB: UPDATE ingest_runs SET status=COLLECTING
     AI->>GH: sparse checkout .mdx (commit SHA 고정)
@@ -500,13 +502,14 @@ sequenceDiagram
                 Note over AI: 기존 ACTIVE 인덱스 유지 (RAG-10)
             else 게이트 전 항목 통과
                 AI->>DB: UPDATE ingest_runs SET status=READY
-                AI-->>BE: 완료 콜백 (doc_count, chunk_count, validation_report)
             end
         end
     end
 
     Admin->>BE: GET /api/v1/admin/index/status [폴링]
-    BE-->>Admin: {sourceKey, activeRunId, status, docCount, lastBuiltAt}
+    BE->>AI: GET /internal/v1/index/status
+    AI-->>BE: 소스별 activeRun·recentRuns(진행 중 run 상태 포함)
+    BE-->>Admin: {sources[{sourceKey, activeRun, recentRuns}]}
 
     Note over Admin: make activate-index RUN=N (로컬·스테이징, READY → ACTIVE)
     Admin->>DB: BEGIN<br/>UPDATE ingest_runs SET status=SUPERSEDED WHERE source_key=? AND status=ACTIVE<br/>UPDATE ingest_runs SET status=ACTIVE WHERE id=N<br/>UPDATE index_pointers SET active_run_id=N WHERE source_key=?<br/>COMMIT
@@ -529,7 +532,7 @@ sequenceDiagram
 stateDiagram-v2
     direction TB
 
-    [*] --> PENDING : make ingest\n(로컬·스테이징 전용)
+    [*] --> PENDING : make ingest · 관리자 재수집\n(로컬·스테이징 전용, ai-server가 생성)
     [*] --> RESTORING : make restore-index\n(모든 프로필)
 
     PENDING --> COLLECTING : 수집 시작

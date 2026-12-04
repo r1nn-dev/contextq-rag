@@ -1,10 +1,10 @@
 # ADR-009: 멀티턴 질의 재작성
 
 ## Status
-Draft
+Accepted
 
 ## Date
-2026-11-14
+2026-11-14 (2026-11-30 개정: 검색용 영어 질의 병행과 해석된 질문 전달 · 2026-12-04 개정: 개정 결정의 채택 결과 기록, Accepted)
 
 ## Context
 
@@ -104,6 +104,14 @@ class QueryRewriter:
 - 한글 질문마다 LLM 호출 1회(약 0.3~0.7초)가 첫 토큰 전에 더해진다. 이어서 질문은 재작성과 합쳐 2회다.
 - 영어 질의는 화면·DB에 남지 않아 "검색에 사용된 질의" 표시와 완전히 같지는 않다(로그로 추적).
 - 외부 API·SSE 이벤트·DB 스키마는 바뀌지 않는다. `done.latency.rewriteMs`는 지금처럼 재작성 시간만 담고, 영어 질의 시간은 `ttftMs`·`totalMs`에 포함된다.
+
+### 채택 결과 (2026-12-04)
+
+| 결정 | 결과 | 근거 |
+| --- | --- | --- |
+| 직전 3턴 재작성 (원 결정) | 채택 | 정책서 §5.2, `configs/rag.yaml` `rewrite` |
+| 해석된 질문을 생성에 전달 | 채택 | 이어서 질문 10쌍 블라인드 비교에서 개선(`eval/results/R12/analysis.md` §7), `generation.interpreted_question: true` |
+| 원 질의 + 영어 검색 질의 병행 | 미채택, 설정으로 꺼 둠 | 사전 결정 규칙 §5.1-1 미달(`eval/results/R12/analysis.md` §6), `query_expansion.enabled: false`. 켜려면 τ를 병합 유사도 기준으로 다시 정한다(정책서 §5.2) |
 
 **관련 ADR**
 - ADR-008: NO_CONTEXT (재작성 후 검색 → 임계값 판단)
