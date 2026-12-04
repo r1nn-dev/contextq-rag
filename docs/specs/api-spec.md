@@ -113,11 +113,11 @@ record CursorResponse<T>(
 | `FORBIDDEN` | 403 | Auth | 비관리자 `/admin/**` 접근 |
 | `FORBIDDEN_IN_PROFILE` | 403 | Auth | local·staging 외 프로필(prod·loadtest)에서 재수집 트리거 호출 |
 | `GUEST_MODE_NOT_ALLOWED` | 403 | Guest | 게스트 COMPARE 모드 시도 |
-| `CONVERSATION_NOT_FOUND` | 404 | Conv | 없는 대화 또는 타인 대화 (INV-14, 소유자 여부 미노출) |
+| `CONVERSATION_NOT_FOUND` | 404 | Conv | 없는 대화·타인 대화·삭제한 대화 (INV-14, 소유자·삭제 여부 미노출) |
 | `USER_NOT_FOUND` | 404 | Admin | 관리자 계정 잠금 해제 대상 사용자 없음 (§5.4) |
 | `SOURCE_NOT_FOUND` | 404 | Index | `source_key` 미존재 |
 | `AUTH_REFRESH_CONFLICT` | 409 | Auth | USED 토큰 5초 유예 내 재제출 → 1회 재시도 |
-| `CONVERSATION_BUSY` | 409 | Conv | 진행 중 ASSISTANT 메시지 존재 (INV-11) |
+| `CONVERSATION_BUSY` | 409 | Conv | 진행 중 ASSISTANT 메시지 존재 (INV-11). 대화 삭제 요청에도 적용 |
 | `CONVERSATION_FULL` | 409 | Conv | 메시지 100개 도달 |
 | `SOURCE_UNAVAILABLE` | 409 | Conv | 비활성 버전으로 질문 |
 | `INGEST_IN_PROGRESS` | 409 | Index | 재수집 요청 시 같은 소스의 run이 진행 중(PENDING~VALIDATING·RESTORING)이거나 ai-server가 다른 재수집을 실행 중 |
@@ -165,7 +165,7 @@ record CursorResponse<T>(
 | `GET /sources` | ✅ | ✅ | ✅ |
 | `POST /chat/stream` SINGLE | ✅ 5회 한도 | ✅ | ✅ |
 | `POST /chat/stream` COMPARE | ❌ 403 | ✅ | ✅ |
-| `GET /conversations`, `GET /conversations/{id}` | ❌ 401 | ✅ 본인만 | ✅ 본인만 |
+| `GET /conversations`, `GET /conversations/{id}`, `DELETE /conversations/{id}` | ❌ 401 | ✅ 본인만 | ✅ 본인만 |
 | `GET /admin/**` | ❌ 401 | ❌ 403 | ✅ |
 | `POST /admin/index/ingest/{key}` P2 | ❌ | ❌ | ✅ local·staging 전용 |
 | `/internal/v1/**` (ai-server) | 내부망 전용 (외부 불가) |  |  |
@@ -420,7 +420,7 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
 - **Method / URI**: `GET /api/v1/auth/me`
 - **인증**: JWT 필수
 - **Idempotency**: 멱등
-- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화에 사용.
+- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화와 계정 정보 화면에 사용.
 
 **응답 200**
 
@@ -432,10 +432,23 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
     "userId":    12,
     "email":     "user@example.com",
     "role":      "ROLE_USER",
-    "createdAt": "2026-10-01T10:15:30Z"
+    "createdAt": "2026-10-01T10:15:30Z",
+    "usage": {
+      "dailyLimit": 100,
+      "usedToday":  12,
+      "resetsAt":   "2026-10-01T15:00:00Z"
+    }
   }
 }
 ```
+
+| 필드 | 설명 |
+| --- | --- |
+| `usage.dailyLimit` | 로그인 사용자 일일 질문 한도(정책서 §8.1). 관리자도 같다 |
+| `usage.usedToday` | 오늘(KST 00:00 이후) USER 메시지 `quota_cost` 합계. 비교 질문은 2로 센다. 삭제한 대화의 질문도 포함한다(정책서 §6.1) |
+| `usage.resetsAt` | 다음 KST 00:00을 UTC ISO-8601로 나타낸 값 |
+
+- `usedToday`는 조회 시점 값이며 잠그지 않는다. 질문 수락 시 한도 판정(§3.1)은 따로 잠근 뒤 다시 센다.
 
 **에러**
 
@@ -696,7 +709,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 | `AUTH_TOKEN_MISSING` | 401 | 비로그인 + 쿠키 없음 |
 | `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
 | `GUEST_MODE_NOT_ALLOWED` | 403 | 게스트 COMPARE 시도 |
-| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화 또는 타인 대화 |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·삭제한 대화 |
 | `SOURCE_NOT_FOUND` | 404 | source\_key 미존재 |
 | `CONVERSATION_BUSY` | 409 | 진행 중 메시지 존재 |
 | `CONVERSATION_FULL` | 409 | 메시지 100개 도달 |
@@ -755,7 +768,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 
 > **서비스**: backend (Spring Boot)\
 **대응 테이블**: `app.conversations`, `app.messages`, `app.message_sources`\
-**인증**: JWT 필수 (게스트 접근 불가, 대화 영구 보존)
+**인증**: JWT 필수 (게스트 접근 불가). 삭제한 대화(`status = DELETED`)는 이 절의 모든 API에서 없는 대화로 취급한다
 
 ---
 
@@ -764,7 +777,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 - **Method / URI**: `GET /api/v1/conversations`
 - **인증**: JWT
 - **Idempotency**: 멱등
-- **설명**: 본인 대화 목록. `updated_at` 내림차순. 커서 기반 페이지네이션 20개. 삭제 API 없음(영구 보존).
+- **설명**: 본인 대화 목록. `updated_at` 내림차순. 커서 기반 페이지네이션 20개. 삭제한 대화는 넣지 않는다(§4.3).
 
 **쿼리 파라미터**
 
@@ -938,7 +951,47 @@ data: {"event":"done", "status":"COMPLETED", ...}
 | `INVALID_REQUEST` | 400 | `conversationId`가 정수가 아님 |
 | `AUTH_TOKEN_MISSING` | 401 | JWT 없음 |
 | `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
-| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화 또는 타인 대화 (INV-14) |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·삭제한 대화 (INV-14) |
+
+---
+
+### 4.3 대화 삭제
+
+- **Method / URI**: `DELETE /api/v1/conversations/{conversationId}`
+- **인증**: JWT
+- **Rate Limit**: nginx 일반 구역(§0.7)
+- **Idempotency**: 비멱등 (이미 삭제한 대화를 다시 요청하면 404)
+- **설명**: 본인 대화를 삭제 상태(`status = DELETED`)로 바꾼다. 메시지·출처 행은 지우지 않는다(정책서 §6.1). 삭제한 대화는 목록(§4.1)·상세(§4.2)·이어서 질문(§3.1)에서 없는 대화로 취급하며 되돌리는 API는 없다.
+
+**경로 변수**: `conversationId` — 정수
+
+**요청**: 바디 없음.
+
+**응답 200**
+
+```json
+{
+  "success": true,
+  "message": "대화를 삭제했습니다.",
+  "data": null
+}
+```
+
+**처리 규칙**
+
+- 대화 행을 잠근 뒤(`SELECT … FOR UPDATE`) 진행 중 ASSISTANT 메시지(PENDING·STREAMING·PROCESSING)가 있는지 본다. 있으면 409 `CONVERSATION_BUSY`이고 상태를 바꾸지 않는다. 질문 수락(§3.1)도 같은 행을 잠그므로 삭제와 새 질문이 동시에 들어와도 둘 중 하나만 성공한다.
+- `updated_at`은 바꾸지 않는다(목록 정렬 기준이며 삭제한 대화는 목록에 없다).
+- 오늘 이용량(정책서 §8.1)은 USER 메시지 합계로 세므로 삭제해도 줄지 않는다.
+
+**에러**
+
+| 코드 | HTTP | 조건 |
+| --- | --- | --- |
+| `INVALID_REQUEST` | 400 | `conversationId`가 정수가 아님 |
+| `AUTH_TOKEN_MISSING` | 401 | JWT 없음 |
+| `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·이미 삭제한 대화 (INV-14) |
+| `CONVERSATION_BUSY` | 409 | 진행 중 답변이 있음 |
 
 ## 5. 관리자 (Admin)
 
