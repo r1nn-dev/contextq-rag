@@ -172,3 +172,16 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* re-ingest (design.md §4.6) */
+.ingest-drift {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.run-row .activate-hint {
+  font-size: 12px;
+}

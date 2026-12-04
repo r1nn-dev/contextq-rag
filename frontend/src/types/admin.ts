@@ -54,6 +54,8 @@ export interface DailyUsage {
 }
 
 export interface IndexStatusResponse {
+  /** backend profile is local·staging: the screen may show the re-ingest button (api-spec 5.1) */
+  ingestEnabled: boolean
   sources: AdminSourceStatus[]
   usageSummary: {
     today: DailyUsage
