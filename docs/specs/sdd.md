@@ -289,6 +289,7 @@ data: {
 | AUTH-04 | 일일 쿼터 100 | 로그인 사용자 하루 100회 초과 시 429 | AI-BE | P1 |
 | HIST-01 | 대화·메시지·출처 저장 | PostgreSQL `conversation`, `message`, `source` 테이블 | AI-BE | P1 |
 | HIST-02 | 이력 조회·계속하기 | 목록·상세 API, 이어서 질문 시 `conversation_id` 연결 | AI-BE | P1 |
+| HIST-03 | 대화 삭제 | `DELETE /api/v1/conversations/{conversationId}`, 상태값 삭제 | AI-BE | P1 |
 | ADM-01 | 인덱스 상태 대시보드 | 활성 컬렉션 ID, 문서 수, 마지막 빌드 시각 조회 | AI-BE | P1 |
 | ADM-02 | 재수집 트리거 | `POST /api/v1/admin/index/ingest/{sourceKey}`: 파이프라인 재수집 시작 | AI-BE | P2 |
 | UI-01 | 버전·모드 선택 | `/api/meta` 응답 기반으로 프론트가 버전·비교 모드 렌더링 | FRONT | P0 |

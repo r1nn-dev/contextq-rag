@@ -74,7 +74,7 @@ graph LR
         A["React SPA\nSSE 스트림 파싱\n출처 카드 렌더링"]
     end
     subgraph "Application / Business (Java)"
-        B["Spring Boot\nJWT 인증·게스트 세션·이용량 제어\n대화·메시지·출처 영구 보존\nai-server 프록시 (WebClient)"]
+        B["Spring Boot\nJWT 인증·게스트 세션·이용량 제어\n대화·메시지·출처 보존(대화 삭제는 상태값)\nai-server 프록시 (WebClient)"]
     end
     subgraph "AI / RAG (Python)"
         C["FastAPI\n질의 재작성·임베딩·벡터 검색\n프롬프트 조립·LLM 스트리밍\n인덱스 수집·검증·활성화"]

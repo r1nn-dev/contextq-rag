@@ -261,6 +261,7 @@
 | source_key_b | VARCHAR(50) | NULL | COMPARE 모드 B측 (신버전). ai.sources 참조 |
 | message_count | INT | NOT NULL | 총 메시지 수 (USER + ASSISTANT). 100개 상한 검사·목록 표시용 비정규화 |
 | last_message_status | VARCHAR(30) | NULL | 최신 ASSISTANT 메시지 status. 목록 표시용 비정규화 |
+| status | VARCHAR(30) | NOT NULL | `ACTIVE` / `DELETED`. 사용자가 대화를 삭제하면 `DELETED`(정책서 §6.1). 생성 시 `ACTIVE` |
 | created_at | TIMESTAMPTZ(6) | NOT NULL |  |
 | updated_at | TIMESTAMPTZ(6) | NOT NULL | ASSISTANT 메시지 종결 시 갱신. 대화 목록 정렬 기준 |
 
@@ -271,7 +272,7 @@
 | pk_conversations | id | PK |
 | fk_conv_user | user_id → users(id) | NO CASCADE |
 | chk_conv_mode_source | mode, source_key(s) | SINGLE: source_key NOT NULL, source_key_a/b NULL. COMPARE: source_key NULL, source_key_a/b NOT NULL |
-| idx_conv_user_updated | (user_id, updated_at DESC) | 대화 목록 커서 기반 페이지네이션 (20개) |
+| idx_conv_user_updated | (user_id, updated_at DESC) | 대화 목록 커서 기반 페이지네이션 (20개). 목록은 `status = ACTIVE`만 읽는다(삭제 대화 비율이 낮아 인덱스에 넣지 않음) |
 
 **모드별 컬럼 적용 규칙**
 
@@ -281,7 +282,14 @@
 | source_key_a | NULL | NOT NULL |
 | source_key_b | NULL | NOT NULL |
 
-**파생 상태 (DB 저장 안 함)**
+**상태값 — status**
+
+| From | To | 트리거 | 부수 효과 |
+| --- | --- | --- | --- |
+| — | ACTIVE | 첫 질문으로 대화 생성 | — |
+| ACTIVE | DELETED | 대화 삭제 API(API 명세 §4.3). 진행 중 ASSISTANT 메시지가 없을 때만 | 메시지·출처 보존. 목록·상세·이어서 질문에서 제외. 되돌리지 않음 |
+
+**파생 상태 (DB 저장 안 함, `status = ACTIVE` 대화만)**
 
 | 상태 | 판정 조건 | 클라이언트 결과 |
 | --- | --- | --- |
@@ -720,6 +728,7 @@ erDiagram
         varchar source_key_b
         int message_count
         varchar last_message_status
+        varchar status "ACTIVE / DELETED"
         timestamptz created_at
         timestamptz updated_at
     }
