@@ -655,9 +655,17 @@ data: {"event":"done", "status":"COMPLETED", ...}
   "finishReason":    "stop",
   "usage":           { "prompt": 1240, "completion": 312 },
   "latency":         { "rewriteMs": 450, "embedMs": 80, "retrieveMs": 120, "ttftMs": 1850, "totalMs": 5300 },
-  "invalidCitations": []
+  "invalidCitations": [],
+  "symbolWarnings":  [
+    { "symbol": "initialize_agent", "foundIn": ["langchain_v03"] }
+  ]
 }
 ```
+
+- `symbolWarnings`(선택, 단일 모드): 답변의 코드 블록·인라인 코드에 있는 API 심볼 중 선택 버전의 심볼 사전에 없는 것이다(정책서 §5.5 답변 심볼 검증).
+  - `status`가 `COMPLETED`·`PARTIAL`이고 그 소스의 심볼 사전이 있을 때만 넣는다. 검사했는데 없으면 빈 배열이고, 검사하지 않았으면 필드가 없다.
+  - `symbol`은 답변에 처음 나온 순서이며 최대 10개다. `foundIn`은 그 심볼이 사전에 있는 다른 소스 키(카탈로그 순서)이고, 어느 버전에도 없으면 빈 배열이다.
+  - 답변 본문은 바꾸지 않는다. DB에 저장하지 않으므로 대화 상세 조회(§4.2)에는 없다.
 
 | done.status | 의미 |
 | --- | --- |
@@ -1630,7 +1638,7 @@ meta (noContext=true)      → done (status: NO_CONTEXT)
 | --- | --- | --- |
 | `meta` | `event`, `requestId`, `conversationId`, `messageId` | `sourceKey`, `ingestRunId`, `commitSha`, `ingestedAt`, `rewrittenQuery`, `noContext`, `sources[]` |
 | `token` | `event`, `t` | — |
-| `done` | `event`, `status` | `statusReason`, `finishReason`, `usage`, `latency`, `invalidCitations`, `compareResult`, `model`, `promptVersion` |
+| `done` | `event`, `status` | `statusReason`, `finishReason`, `usage`, `latency`, `invalidCitations`, `symbolWarnings`(단일 모드), `compareResult`, `model`, `promptVersion` |
 | `error` | `event`, `code`, `message`, `requestId`, `partial` | — |
 
 ### B.4 비교 모드 meta 추가 필드

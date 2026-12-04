@@ -150,6 +150,12 @@
           "type": "array",
           "items": { "$ref": "#/$defs/citation" }
         },
+        "symbolWarnings": {
+          "description": "Single mode only. API symbols in the answer code that are not in the selected version's symbol dictionary (api-spec §3.1, policy §5.5). Omitted when not checked.",
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/symbolWarning" }
+        },
         "compareResult": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/compareResult" }]
         },
@@ -239,6 +245,19 @@
         { "type": "integer", "minimum": 1 },
         { "type": "string", "pattern": "^[AB][1-9][0-9]*$" }
       ]
+    },
+    "symbolWarning": {
+      "type": "object",
+      "required": ["symbol", "foundIn"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1 },
+        "foundIn": {
+          "description": "Other source keys whose symbol dictionary has this symbol (catalog order). Empty when no version has it.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/sourceKey" }
+        }
+      },
+      "additionalProperties": false
     },
     "compareCitationA": { "type": "string", "pattern": "^A[1-9][0-9]*$" },
     "compareCitationB": { "type": "string", "pattern": "^B[1-9][0-9]*$" }

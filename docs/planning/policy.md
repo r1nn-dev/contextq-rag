@@ -330,6 +330,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | 프롬프트 규칙 | ① 컨텍스트 밖 지식으로 API·코드를 만들지 않는다 ② 주장마다 [n] 인용 ③ 선택 버전을 답변 첫 줄에 명시 ④ 코드 예시는 컨텍스트 코드에 근거 ⑤ 근거 부족 시 기준 버전 줄 없이 sentinel만 출력(③보다 우선) |
 | 프롬프트 버전 | `ai-server/configs/prompts/` 파일명(확장자 `.j2` 제외) = `prompt_version`(예: `single_v1`). 변경은 새 파일 추가(기존 버전 파일 수정 금지) + PR + 동일 질문셋 비교 결과 첨부 |
 | 인용 검증 | 스트림 종료 시 본문의 [n]을 파싱해 범위 밖 번호를 `done.invalidCitations`로 전송. UI는 해당 번호를 비활성 렌더 |
+| 답변 심볼 검증 (RAG-12) | 종결(COMPLETED·PARTIAL) 시 답변의 코드 블록·인라인 코드에서 API 심볼을 뽑아 선택 버전의 심볼 사전(수집한 문서에서 만든 버전별 목록)과 대조하고, 사전에 없는 심볼을 `done.symbolWarnings`로 전송(API 명세 §3.1). 다른 버전 사전에 있으면 그 소스 키를 함께 보낸다. 답변 본문은 바꾸지 않고 UI가 경고 배지로 표시한다. DB에 저장하지 않고 서비스 로그에만 남긴다. 사전이 없는 소스는 검사하지 않는다. 비교 모드는 대상이 아니다 |
 
 ### 5.6 생성(비교 모드)
 
@@ -520,7 +521,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | --- | --- |
 | `meta` | requestId, conversationId, messageId, sourceKey, ingestRunId, commitSha, ingestedAt, rewrittenQuery, noContext, sources[{rank, headingPath, permalink, siteUrl, similarity}] |
 | `token` | `t`(텍스트 조각) |
-| `done` | status(COMPLETED/PARTIAL/NO_CONTEXT/FAILED), statusReason, finishReason, usage{prompt, completion}, latency{rewriteMs, embedMs, retrieveMs, ttftMs, totalMs}, invalidCitations[], compareResult, model(실제 응답 모델명), promptVersion — model·promptVersion은 INV-13 스냅샷 원천 |
+| `done` | status(COMPLETED/PARTIAL/NO_CONTEXT/FAILED), statusReason, finishReason, usage{prompt, completion}, latency{rewriteMs, embedMs, retrieveMs, ttftMs, totalMs}, invalidCitations[], symbolWarnings[{symbol, foundIn[]}](단일 모드, 5.5), compareResult, model(실제 응답 모델명), promptVersion — model·promptVersion은 INV-13 스냅샷 원천 |
 | `error` | code, message, requestId, partial |
 | 주석 `: ping` | 10초 하트비트, 클라이언트는 무시 |
 
