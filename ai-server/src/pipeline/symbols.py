@@ -9,13 +9,19 @@
 """
 
 import logging
+import re
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import Any, Protocol
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from src.domain.tables import Source
 from src.ingest.store import VectorStore
-from src.pipeline.version_check import code_text, identifiers
+from src.pipeline.version_check import api_like, code_text, identifiers
 from src.retrieval.errors import RetrievalError
 from src.retrieval.pointers import ActiveIndex, PointerSource
 
@@ -112,3 +118,111 @@ class SymbolDictionaries:
             },
         )
         return dictionary
+
+
+# 답변 대조 ──────────────────────────────────────────────────────────────
+
+MAX_SYMBOL_WARNINGS = 10  # API 명세 §3.1 `symbolWarnings` 최대 개수
+
+_IDENT_IN_CODE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# `from langchain… import a, b as c` (괄호로 여러 줄도 허용)
+_FROM_IMPORT = re.compile(r"from\s+(langchain[\w.]*)\s+import\s+(\([^)]*\)|[^\n]+)", re.MULTILINE)
+# 답변 코드가 직접 정의한 이름 — `x = …`, `x: T = …`, `def x(`, `class x`, `for x in`
+_DEFINED = re.compile(
+    r"^\s*(?:([A-Za-z_]\w*)\s*(?::[^=\n]*)?=(?!=)"
+    r"|(?:def|class)\s+([A-Za-z_]\w*)"
+    r"|for\s+([A-Za-z_]\w*)\s+in\b)",
+    re.MULTILINE,
+)
+
+
+@dataclass(frozen=True)
+class SymbolWarning:
+    symbol: str
+    found_in: tuple[str, ...]  # 이 심볼이 사전에 있는 다른 소스 키 (카탈로그 순서)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"symbol": self.symbol, "foundIn": list(self.found_in)}
+
+
+def imported_names(code: str) -> set[str]:
+    """langchain 패키지에서 import한 이름 (`as` 별칭이 아니라 원래 이름)."""
+    names: set[str] = set()
+    for _, imported in _FROM_IMPORT.findall(code):
+        for part in imported.strip("()").replace("\\", " ").split(","):
+            name = part.split(" as ")[0].strip()
+            if name and name != "*" and _IDENT_IN_CODE.fullmatch(name):
+                names.add(name)
+    return names
+
+
+def defined_names(code: str) -> set[str]:
+    """답변 코드가 대입·def·class·for로 직접 정의한 이름 (변수는 API가 아니다)."""
+    return {name for groups in _DEFINED.findall(code) for name in groups if name}
+
+
+def find_symbol_warnings(
+    answer: str, selected: SymbolDictionary, others: Sequence[SymbolDictionary]
+) -> list[SymbolWarning]:
+    """선택 버전 사전에 없는 답변 코드 심볼 (정책서 §5.5, 답변에 처음 나온 순서, 최대 10개).
+
+    - langchain에서 import한 이름: 선택 버전 사전에 없으면 경고한다.
+    - 그 밖의 API형 이름: 선택 버전에는 없고 다른 버전 사전에 있을 때만 경고한다.
+      변수·표준 라이브러리 이름은 어느 사전에도 없거나 선택 버전에도 있어 걸리지 않는다.
+      답변 코드가 직접 정의한 이름(변수·함수)은 문서 예제의 변수명과 겹쳐도 제외한다.
+    """
+    code = code_text(answer)
+    if not code.strip():
+        return []
+    imported = imported_names(code)
+    defined = defined_names(code) - imported
+    warnings: list[SymbolWarning] = []
+    seen: set[str] = set()
+    for name in _IDENT_IN_CODE.findall(code):
+        if name in seen:
+            continue
+        seen.add(name)
+        if name in selected:
+            continue
+        found_in = tuple(d.source_key for d in others if name in d)
+        if name in imported or (found_in and api_like(name) and name not in defined):
+            warnings.append(SymbolWarning(name, found_in))
+            if len(warnings) == MAX_SYMBOL_WARNINGS:
+                break
+    return warnings
+
+
+class AnswerSymbolCheck(Protocol):
+    def check(self, answer: str, index: ActiveIndex) -> list[SymbolWarning] | None: ...
+
+
+class SymbolChecker:
+    """요청이 확정한 run의 사전으로 답변을 대조한다. 다른 소스는 그 소스의 현재 ACTIVE run 사전."""
+
+    def __init__(
+        self, dictionaries: SymbolDictionaries, source_keys: Callable[[], Sequence[str]]
+    ) -> None:
+        self._dictionaries = dictionaries
+        self._source_keys = source_keys
+
+    def check(self, answer: str, index: ActiveIndex) -> list[SymbolWarning] | None:
+        """경고 목록. 선택 소스의 사전이 없으면 None(검사하지 않음 — `symbolWarnings` 생략)."""
+        selected = self._dictionaries.for_index(index)
+        if selected is None:
+            return None
+        others = [
+            d
+            for key in self._source_keys()
+            if key != index.source_key and (d := self._dictionaries.get(key)) is not None
+        ]
+        return find_symbol_warnings(answer, selected, others)
+
+
+def enabled_source_keys(session_factory: Callable[[], Session]) -> list[str]:
+    """카탈로그의 활성 소스 키 (`ai.sources` 순서)."""
+    with session_factory() as session:
+        return list(
+            session.scalars(
+                select(Source.source_key).where(Source.enabled.is_(True)).order_by(Source.id)
+            )
+        )
