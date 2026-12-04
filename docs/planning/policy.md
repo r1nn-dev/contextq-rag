@@ -318,6 +318,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | `LOW_SIMILARITY` | top-1 similarity < τ | 호출 안 함 (INV-07) | `meta`(sources: [], no_context: true) → `done`(status: NO_CONTEXT) |
 | `LLM_ABSTAIN` | 컨텍스트는 통과했으나 모델이 근거 부족을 선언 | 호출함 | `meta`(sources 포함) → `done`(status: NO_CONTEXT) |
 - `LLM_ABSTAIN` 판정: 프롬프트가 근거 부족 시 기준 버전 줄 없이 `[[NO_ANSWER]]`만 출력하도록 지시한다. 모델이 그래도 기준 버전 머리말(`{display_name} 기준`)을 먼저 쓸 수 있으므로, ai-server는 앞 공백을 뺀 응답이 ① sentinel로 시작하거나 ② 머리말 뒤 공백 다음이 sentinel이면 근거 부족으로 판정한다. 응답 앞부분이 이 두 형태의 접두어인 동안만 보류하고(최대 머리말 길이 + 16자), 아니면 즉시 내보낸다. 근거 부족이면 보류분을 포함해 토큰을 하나도 내보내지 않고 NO_CONTEXT로 종결한다.
+- 문장 뒤 sentinel: 일반 답변이 시작된 뒤에 sentinel이 나오면(예: 거절 문장 + `[[NO_ANSWER]]`) 근거 부족으로 판정하지 않는다. sentinel부터 응답 끝까지 버리고, 앞부분만 답변으로 내보내고 저장한다. 이를 위해 방출 중에도 sentinel 접두어일 수 있는 끝부분(최대 sentinel 길이 − 1자)만 다음 토큰까지 보류하고, 스트림이 끝날 때 sentinel이 완성되지 않았으면 그대로 내보낸다. 종결 상태는 생성 종료 사유를 따른다(§10.2 — `stop`이면 COMPLETED). 이 답변은 `LLM_ABSTAIN` 집계에 넣지 않고 서비스 로그(`sentinel_truncated`)로 따로 센다.
 - 기획서의 NO_CONTEXT 처리율 지표(Q-oos τ 표본 9문항 기준 80% 이상, 소스별 9건 중 8건 이상 LLM 미호출)는 `LOW_SIMILARITY`만 집계한다. 모호한 질문(`tau_calibration: false`)은 표본에서 뺀다. `LLM_ABSTAIN`은 L3 완화 효과로 별도 집계한다.
 - 고정 안내문: "선택한 버전({label}, {commit_sha_7}) 문서에서 근거를 찾을 수 없습니다." + 다른 버전으로 질문하기 버튼(비교 가능한 경우).
 
@@ -585,7 +586,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | PENDING | PROCESSING | ai-server 호출 시작(비교) | — |
 | PENDING | NO_CONTEXT | top-1 < τ | `LOW_SIMILARITY` |
 | PENDING | FAILED | 연결 실패·첫 이벤트 타임아웃·5xx·ai-server 스트림 전 오류·클라이언트 취소·150초 고착 | `AI_UNAVAILABLE` · `UPSTREAM_TIMEOUT` · `LLM_ERROR` · `CLIENT_ABORTED` · `STALE` · `PERSIST_ERROR` · ai-server 스트림 전 오류 코드(`AI_BUSY`·`INDEX_NOT_ACTIVE` 등, API 명세 §3.1) |
-| STREAMING | COMPLETED | `done`, finishReason=stop | — |
+| STREAMING | COMPLETED | `done`, finishReason=stop. 답변 뒤에 붙은 sentinel은 지우고 여기로 온다(§5.4 문장 뒤 sentinel) | — |
 | STREAMING | NO_CONTEXT | sentinel 감지 | `LLM_ABSTAIN` |
 | STREAMING | PARTIAL | 토큰 ≥ 1 상태에서 중단 | `CLIENT_ABORTED` · `UPSTREAM_IDLE_TIMEOUT` · `LLM_ERROR` · `LENGTH` · `MAX_DURATION` · `AI_UNAVAILABLE`(종결 이벤트 없이 연결 끊김) · ai-server `error` 이벤트 코드 |
 | STREAMING | FAILED | 토큰 0 상태에서 중단, 또는 150초 고착 | 위와 동일 · `STALE` · `PERSIST_ERROR` |
