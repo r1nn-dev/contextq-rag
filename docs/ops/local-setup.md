@@ -107,7 +107,7 @@ make ingest SOURCE=langchain_v1x STRATEGY=C COMMIT=<40자 커밋 SHA>
 ```
 
 > 수집 원본은 `ai-server/data/raw/{source_key}/`에 run마다 새로 받는다 (`INGEST_DATA_DIR`, `docs/specs/data-sources.md` §2).
-> `INGEST_ENABLED`가 꺼져 있거나 `APP_PROFILE=prod`이면 `FORBIDDEN_IN_PROFILE`로 거부된다.
+> `APP_PROFILE`이 `local`·`staging`이 아니거나 `INGEST_ENABLED`가 꺼져 있으면 `FORBIDDEN_IN_PROFILE`로 거부된다(정책서 §9.1).
 
 관리자 재수집(관리자 화면·`POST /api/v1/admin/index/ingest/{sourceKey}`)은 ai-server 내부 수집 실행 API(`docs/specs/api-spec.md` §6.4)를 거쳐 같은 수집을 ai-server 프로세스 안에서 실행한다.
 
