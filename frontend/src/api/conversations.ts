@@ -1,4 +1,4 @@
-// GET /api/v1/conversations, GET /api/v1/conversations/{id} (docs/specs/api-spec.md > 4)
+// GET /api/v1/conversations, GET·DELETE /api/v1/conversations/{id} (docs/specs/api-spec.md > 4)
 
 import type { CursorPage } from '@/types/api'
 import type { ConversationDetail, ConversationSummary } from '@/types/conversation'
@@ -14,4 +14,9 @@ export function fetchConversations(before: string | null = null): Promise<Cursor
 
 export function fetchConversation(conversationId: number): Promise<ConversationDetail> {
   return requestJson<ConversationDetail>(`/conversations/${conversationId}`)
+}
+
+/** Deletes one owned conversation (api-spec 4.3). Messages stay on the server; usage does not drop. */
+export async function deleteConversation(conversationId: number): Promise<void> {
+  await requestJson<null>(`/conversations/${conversationId}`, { method: 'DELETE' })
 }

@@ -34,7 +34,8 @@ route('POST', '/chat/stream', (req) => {
   // an existing conversation fixes mode and version (INV-10)
   let conv: StoredConversation | null = null
   if (typeof body.conversationId === 'number') {
-    conv = conversations.find((c) => c.conversationId === body.conversationId && c.ownerId === user?.userId) ?? null
+    conv =
+      conversations.find((c) => c.conversationId === body.conversationId && c.ownerId === user?.userId && !c.deleted) ?? null
     if (conv === null) return fail('CONVERSATION_NOT_FOUND', '대화를 찾을 수 없습니다.', 404)
     if (detailOf(conv).status === 'READ_ONLY') {
       return conv.messages.length >= 100

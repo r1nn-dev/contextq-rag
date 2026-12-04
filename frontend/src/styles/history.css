@@ -65,3 +65,16 @@
   font-size: 13px;
   color: var(--text-3);
 }
+
+/* delete button sits on the card's top-right corner (design.md §4.2 대화 삭제) */
+.history-card-wrap {
+  position: relative;
+}
+.history-card-wrap .history-card {
+  padding-right: 52px;
+}
+.history-delete {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
