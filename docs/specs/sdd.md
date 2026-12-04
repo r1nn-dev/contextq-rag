@@ -256,7 +256,7 @@ data: {
 
 1. 관리자 계정(`role=ADMIN`)만 `/api/v1/admin/*` 경로에 접근 가능하다.
 2. `GET /api/v1/admin/index/status` : 현재 활성 ingest_run ID, 문서 수, 마지막 빌드 시각을 반환한다.
-3. `POST /api/v1/admin/index/ingest/{sourceKey}` : 파이프라인 재수집을 트리거한다. 백엔드가 ingest_run을 생성하고 ai-server 파이프라인을 호출한다.
+3. `POST /api/v1/admin/index/ingest/{sourceKey}` : 파이프라인 재수집을 트리거한다. 백엔드가 ai-server 내부 수집 실행 API를 호출하고, ai-server가 ingest_run을 PENDING으로 만들어 수집을 백그라운드로 실행한다(ADR-005 개정).
 4. READY 상태 도달 후 관리자가 `make activate-index`로 활성화하고, `POST /internal/v1/index/reload`로 ai-server 캐시를 갱신한다.
 
 **인수 기준 (ADM-01, ADM-02):**

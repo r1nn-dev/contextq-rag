@@ -4,7 +4,7 @@
 Accepted
 
 ## Date
-2026-11-14 (2026-11-17 개정: 명령·코드 위치를 정책서 기준으로 정리, Accepted · 2026-11-18 개정: 스냅샷 구성을 레코드 덤프로 변경)
+2026-11-14 (2026-11-17 개정: 명령·코드 위치를 정책서 기준으로 정리, Accepted · 2026-11-18 개정: 스냅샷 구성을 레코드 덤프로 변경 · 2026-12-04 개정: 관리자 재수집 트리거와 run 생성 주체)
 
 ## Context
 
@@ -58,8 +58,30 @@ make restore-index SNAPSHOT=<path> # RESTORING → VALIDATING → READY → 활�
 - 빌드 환경과 서비스 환경의 Chroma 버전 일치 필요 (`uv.lock`으로 고정)
 - 재인덱싱 결과를 운영에 반영하려면 스냅샷 업로드·복원 절차가 필요하다
 
+## 개정 (2026-12-04) — 관리자 재수집 트리거
+
+### Context
+
+- 기획서 ADM-02는 관리자 화면에서 재수집을 시작하는 기능이다(local·staging 전용, P2). 지금은 `make ingest`만 있다.
+- 기존 흐름 그림은 backend가 `ai.ingest_runs`에 PENDING run을 INSERT한 뒤 ai-server에 넘기는데, 이는 ai 스키마를 ai-server만 쓴다는 규칙(정책서 §9.4, ADR-012)과 맞지 않는다.
+- 같은 Chroma 저장 파일을 두 프로세스가 동시에 쓰면 충돌한다(ADR-002). 서비스가 떠 있는 동안 CLI로 수집하면 이 문제가 생긴다.
+
+### Decision
+
+- **경로**: backend `POST /api/v1/admin/index/ingest/{sourceKey}`(API 명세 §5.2) → ai-server 내부 수집 실행 API(API 명세 §6.4).
+- **run 생성 주체는 ai-server다.** ai-server가 PENDING run을 만들고 run id를 응답하며, 수집을 같은 프로세스의 백그라운드 작업으로 실행한다. backend는 ai 스키마에 쓰지 않는다.
+- 수집 단계와 상태 전이는 CLI와 같다(PENDING → … → READY). READY → ACTIVE는 지금처럼 `make activate-index`로만 한다.
+- 위 Decision의 "서비스 프로세스와 완전히 분리"는 local·staging에서만 이 범위만큼 완화한다. 같은 ai-server 프로세스가 Chroma 클라이언트를 하나만 쓰므로 프로세스 간 쓰기 충돌이 없고, 새 run 전용 컬렉션(ADR-004)에만 쓰므로 ACTIVE 인덱스와 검색은 영향을 받지 않는다.
+- prod 프로필에서는 내부 수집 실행 API를 등록하지 않는다(INV-17). 운영 반영은 지금처럼 스냅샷 복원으로만 한다.
+
+### Consequences
+
+- 수집 중에는 임베딩 API 호출과 청킹이 서비스 프로세스의 CPU·메모리를 함께 쓴다. local·staging 전용이므로 운영 지연에는 영향이 없다.
+- ai-server가 수집 도중 재시작되면 run이 진행 상태로 남는다. 처리 규칙은 API 명세 §6.4에 둔다.
+
 **관련 ADR**
 - ADR-002: Chroma 임베디드 모드 (쓰기 잠금 근거)
 - ADR-004: run 단위 컬렉션과 활성 포인터
 - ADR-006: 소스 어댑터 (수집·전처리 구조)
 - ADR-007: SHA 고정 (스냅샷 추적성)
+- ADR-012: 내부 인증 (ai 스키마 쓰기 경계)
