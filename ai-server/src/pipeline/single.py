@@ -33,6 +33,7 @@ from src.pipeline.generator import LLMCallError
 from src.pipeline.prompts import version_header
 from src.pipeline.rewriter import QueryRewriter, SkippingRewriter
 from src.pipeline.sentinel import SentinelGate
+from src.pipeline.symbols import AnswerSymbolCheck
 from src.pipeline.version_check import check_answer
 from src.retrieval.context import select_context
 from src.retrieval.errors import RetrievalError
@@ -125,9 +126,11 @@ class SingleModePipeline:
         tau_overrides: Mapping[str, float] | None = None,
         rewriter: QueryRewriter | None = None,
         interpreted_question: bool = False,
+        symbols: AnswerSymbolCheck | None = None,
         clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         self.interpreted_question = interpreted_question
+        self.symbols = symbols  # 답변 심볼 검증 (정책서 §5.5). None이면 검사하지 않음
         self.retriever = retriever
         self.generator = generator
         self.rewriter: QueryRewriter = rewriter or SkippingRewriter()
@@ -292,7 +295,8 @@ class SingleModePipeline:
                     "uncited_paragraphs": len(uncited),  # R-12-8 — 인용 없는 산문 단락 수
                 },
             )
-        yield self._done(
+        warnings = await self._symbol_warnings(req, answer)
+        done = self._done(
             req,
             progress,
             status,
@@ -301,7 +305,34 @@ class SingleModePipeline:
             finish_reason=stream.finish_reason,
             usage=stream.usage,
             invalid=invalid_citations("".join(progress.answer), len(sources)),
-        ).to_dict()
+        )
+        yield replace(done, symbol_warnings=warnings).to_dict()
+
+    async def _symbol_warnings(
+        self, req: SingleRequest, answer: str
+    ) -> list[dict[str, Any]] | None:
+        """정책서 §5.5 — 검사하지 못하면 None(필드 생략). 실패해도 답변 종결은 막지 않는다."""
+        if self.symbols is None:
+            return None
+        try:
+            # 첫 사전 구축은 컬렉션을 훑으므로 이벤트 루프 밖에서 한다
+            warnings = await asyncio.to_thread(self.symbols.check, answer, req.index)
+        except Exception:
+            logger.warning(
+                "answer_symbol_check_failed", extra={"request_id": req.request_id}, exc_info=True
+            )
+            return None
+        if warnings is None:
+            return None
+        logger.info(
+            "answer_symbol_check",
+            extra={
+                "request_id": req.request_id,
+                "ingest_run_id": req.index.run_id,
+                "warnings": [w.symbol for w in warnings],
+            },
+        )
+        return [w.to_dict() for w in warnings]
 
     def _token(self, text: str, progress: StreamProgress) -> dict[str, Any]:
         if progress.tokens == 0:

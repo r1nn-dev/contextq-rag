@@ -56,7 +56,7 @@ def identifiers(code: str) -> set[str]:
     return names
 
 
-def _api_like(name: str) -> bool:
+def api_like(name: str) -> bool:
     return len(name) >= 3 and ("_" in name.strip("_") or any(c.isupper() for c in name))
 
 
@@ -73,5 +73,5 @@ def check_answer(
     context = "\n".join(c["content"] for c in chunks)
     names = identifiers(code)
     found = [f for f in rules.get(source_key, ()) if (f in names or f in code) and f not in context]
-    ungrounded = sorted(n for n in names if "." not in n and _api_like(n) and n not in context)
+    ungrounded = sorted(n for n in names if "." not in n and api_like(n) and n not in context)
     return VersionCheck(tuple(found), tuple(ungrounded))
