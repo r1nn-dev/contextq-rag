@@ -456,30 +456,30 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 
 ## 6. 인수 기준 체크리스트 (8.5-x)
 
-SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이다.
+`docs/specs/sdd.md` 각 기능의 인수 기준을 릴리즈 전에 점검하는 목록이다. 상태는 ✅(근거 파일·절) 또는 ⬜(남은 작업)로 적는다. QA 항목 결과는 `eval/qa/round5.md`(릴리즈 전 회귀 점검, 로컬 전체 스택) > 항목별 결과에 있다.
 
-### SP1 중간 발표 인수 기준
-
-| ID | 항목 | 확인 방법 | 상태 |
-| --- | --- | --- | --- |
-| 8.5-01 | 단일 모드 RAG 질문 응답 E2E 동작 | Postman으로 LangChain v0.3 질문 → SSE 스트림 수신, `meta.sources` 존재 확인 | ⬜ |
-| 8.5-02 | NO_CONTEXT 경로 동작 | OOS-001 질문 전송 → `meta(noContext=true) → done(status: NO_CONTEXT)` 수신 | ⬜ |
-| 8.5-03 | v0.3·v1.x 컬렉션 분리 인덱스 EC2에 복원 | `validate_index.py` 실행 → 두 컬렉션 청크 수 검증 | ⬜ |
-| 8.5-04 | 로그인·질문·히스토리 화면 SP1 배포 | EC2에서 접근 가능, 비로그인 5회 제한 동작 | ⬜ |
-| 8.5-05 | E1 혼입률 측정 결과 (E1-N vs E1-C) 보고 | `eval/results/E1/` 결과 파일 존재, 혼입률 표 작성 | ⬜ |
-| 8.5-06 | E2 청킹 전략 비교 결과 및 채택 전략 결정 | `eval/results/E2/decision.md` 커밋, Hit@5 비교표 존재 | ⬜ |
-
-### SP2 최종 발표 인수 기준
+### 릴리즈 심사 인수 기준
 
 | ID | 항목 | 확인 방법 | 상태 |
 | --- | --- | --- | --- |
-| 8.5-10 | 비교 모드 — sourceKeyA·B 동시 응답 | 비교 모드 API 호출 → `compareResult.version_a`·`version_b` 수신 | ⬜ |
-| 8.5-11 | E3 버전 오류율 비교 결과 (L0/L1/R1/R2) | `eval/results/E3/` 버전 오류율 비교표, kappa 보고 | ⬜ |
-| 8.5-12 | R2 버전 오류율 ≤ 20% (E3 목표) | `eval/results/E3/decision.md` 에 R2 오류율 명시 | ⬜ |
-| 8.5-13 | TTFT p50 ≤ 3s, p95 ≤ 5s (E5) | `eval/results/E5/` 20회 측정 박스플롯 존재 | ⬜ |
-| 8.5-14 | k6 부하 테스트 10 VU 오류율 < 1% (E6 S1) | `eval/results/E6/` k6 리포트 HTML 존재 | ⬜ |
-| 8.5-15 | 동일 Q-shared 질문으로 R2 재실행 시 동일 버전 오류 판정 | `eval_e3_generate.py --seed 42` 2회 실행, `cited_chunks` ID 목록 동일 | ⬜ |
-| 8.5-16 | SP2 데모 리허설 1회 무중단 완주 | 비로그인 → 로그인 → 단일 질문 → 비교 모드 흐름 완주 | ⬜ |
+| 8.5-01 | 단일 모드 RAG 질문 응답 E2E 동작 | nginx 경유 `POST /api/v1/chat/stream`으로 LangChain v0.3 질문 → SSE `meta` → `token` → `done` 수신, `meta.sources` 존재 확인 | ✅ `eval/qa/round5.md` QA-CHAT-01 (`COMPLETED`, 출처 permalink 40자 SHA) |
+| 8.5-02 | NO_CONTEXT 경로 동작 | 범위 밖 질문(Q-oos 유형) 전송 → `meta(noContext=true) → done(status: NO_CONTEXT)` 수신 | ✅ `eval/qa/round5.md` QA-CHAT-04, OOS-001은 두 소스 모두 τ 미만으로 차단(`eval/results/E1/analysis.md` §3.1) |
+| 8.5-03 | v0.3·v1.x 컬렉션 분리 인덱스 EC2에 복원 | `make restore-index SNAPSHOT=…`로 두 소스 스냅샷 복원 → 복원 검증(청크 수·checksum·스모크, `policy.md` §4.4) 통과, `GET /internal/v1/health` 두 소스 `activeRun: true` | ⬜ EC2 1차 배포 뒤 스냅샷 복원 |
+| 8.5-04 | 로그인·질문·히스토리 화면 EC2 배포 | EC2에서 접근 가능, 비로그인 5회 제한 동작 | ⬜ EC2 1차 배포 (로컬 전체 스택은 `eval/qa/round5.md` QA-USE-02·QA-HIST-01 통과) |
+| 8.5-05 | E1 혼입률 측정 결과 (E1-N vs E1-C) 보고 | `eval/results/E1/` 결과 파일 존재, 혼입률 표 작성 | ✅ `eval/results/E1/analysis.md` §2 (Top-5 혼입률 E1-N 35.0% · E1-C 0%) |
+| 8.5-06 | E2 청킹 전략 비교 결과 및 채택 전략 결정 | `eval/results/E2/decision.md` 커밋, Hit@5 비교표 존재 | ✅ `eval/results/E2/decision.md` 결정·전략 × K 비교 (전략 C, Top-K 8) |
+
+### v1.0.0 릴리즈 인수 기준
+
+| ID | 항목 | 확인 방법 | 상태 |
+| --- | --- | --- | --- |
+| 8.5-10 | 비교 모드 — sourceKeyA·B 동시 응답 | 비교 모드 API 호출 → `compareResult.version_a`·`version_b` 수신 | ✅ `eval/qa/round5.md` QA-CMP-01 (`meta` A·B 스냅샷, `done` `compareResult`, token 0) |
+| 8.5-11 | E3 버전 오류율 비교 결과 (L0/L1/R1/R2) | `eval/results/E3/` 버전 오류율 비교표, κ 보고 | ⬜ E3 사람 표본 κ 기록 (비교표는 `eval/results/E3/analysis.md` §2, κ는 §4 사람 채점 전) |
+| 8.5-12 | R2 버전 오류율 ≤ 20% (E3 목표) | `eval/results/E3/analysis.md` §2 조건별 VER | ✅ `eval/results/E3/analysis.md` §2 R2 5.0% (2/40, Claude 채점 기준) |
+| 8.5-13 | TTFT p50 ≤ 3s, p95 ≤ 5s (E5) | `eval/results/E5/` 20회 측정 결과 | ⬜ EC2 1차 배포 뒤 E5 측정 |
+| 8.5-14 | k6 부하 테스트 10 VU 오류율 < 1% (E6 S1) | `eval/results/E6/` k6 리포트 | ⬜ E6 k6 측정 |
+| 8.5-15 | 동일 Q-shared 질문으로 R2 재실행 시 동일 버전 오류 판정 | `uv run python -m src.eval.e3 --runs 2`로 조건마다 2회 생성 → 1·2회차 자동 버전 검사 결과 비교 | ✅ `eval/results/E3/analysis.md` §3 (R2 자동 검출 1회차 0 · 2회차 0) |
+| 8.5-16 | 비로그인 → 로그인 → 단일 질문 → 비교 모드 흐름 1회 무중단 완주 | 같은 흐름을 브라우저에서 끝까지 실행 | ✅ `eval/qa/round5.md` QA-CHAT-16 (질문 12회 기대 상태대로 종결, 화면 흐름 확인 — 로컬 전체 스택) |
 
 ---
 
@@ -532,7 +532,7 @@ SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이
 | --- | --- |
 | v0.3 | §8.1-5 Access Token TTL 15분 → 30분 수정 |
 | v0.4 | §8.1-4 인용 검증을 실제 계약(`meta.sources` rank, `done.invalidCitations`, 비교 모드 후처리) 기준으로 재작성 — 없는 `AnswerResult.cited_chunks` 참조 제거 (R-8-5) |
-| v0.5 | 경로·오류 코드·SSE 필드·클래스 이름을 API 명세·인터페이스 명세·코드에 맞춤(`/auth/register` → `/auth/signup`, `POST /api/v1/chat` → `POST /api/v1/chat/stream`, 옛 오류 코드 → §0.4 코드, `latency_breakdown`·`heading_path`·token `content` → `latency`·`headingPath`·`t`), 타임아웃·장애·로그아웃·해시 형식 기대 결과를 명세대로 정정, 단위·통합 항목에 실제 테스트 파일 연결, TP-2·TP-3 정리. 없는 `docker-compose.test.yml`·WireMock·커버리지 80% 게이트를 지우고 §7 CI·§8 테스트 환경을 실제 워크플로·명령으로 다시 작성, 통합 항목에 QA 회차 확인 항목 연결, TP-4 정리 (#337) |
+| v0.5 | 경로·오류 코드·SSE 필드·클래스 이름을 API 명세·인터페이스 명세·코드에 맞춤(`/auth/register` → `/auth/signup`, `POST /api/v1/chat` → `POST /api/v1/chat/stream`, 옛 오류 코드 → §0.4 코드, `latency_breakdown`·`heading_path`·token `content` → `latency`·`headingPath`·`t`), 타임아웃·장애·로그아웃·해시 형식 기대 결과를 명세대로 정정, 단위·통합 항목에 실제 테스트 파일 연결, TP-2·TP-3 정리. 없는 `docker-compose.test.yml`·WireMock·커버리지 80% 게이트를 지우고 §7 CI·§8 테스트 환경을 실제 워크플로·명령으로 다시 작성, 통합 항목에 QA 회차 확인 항목 연결, TP-4 정리. §6 인수 기준을 QA·평가 결과로 채우고 두 묶음 이름을 릴리즈 기준으로 변경 (#337) |
 
 ---
 
