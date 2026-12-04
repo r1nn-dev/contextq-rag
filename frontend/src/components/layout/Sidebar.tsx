@@ -34,9 +34,9 @@ export function UserFooter(): JSX.Element | null {
   return (
     <div className="sidebar-footer">
       <span className={admin ? 'avatar avatar-admin' : 'avatar'}>{user.email.charAt(0).toUpperCase()}</span>
-      <span className="email" title={user.email}>
+      <Link to="/account" className="email" title={`계정 정보 — ${user.email}`}>
         {user.email}
-      </span>
+      </Link>
       {admin && (
         <Link to="/admin/index" className="btn-ghost icon-btn" title="관리자 패널" aria-label="관리자 패널">
           <Icon name="grid" size={16} />

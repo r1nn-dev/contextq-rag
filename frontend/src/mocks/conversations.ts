@@ -179,3 +179,20 @@ seedSingle(0, ['ConversationalRetrievalChain을 v1.x로 마이그레이션하는
 seedSingle(1, ['StreamingStdOutCallbackHandler의 v1.x 대체 방법'], 96, { disabled: true })
 seedSingle(0, ['LCEL 체인을 구성하는 기본 방법을 알려줘', 'SequentialChain은 어떻게 써?'], 26, { partialLast: true })
 seedSingle(1, ['run()과 invoke() 메서드의 차이가 뭐야?'], 2)
+
+const DAILY_LIMIT = 100 // policy §8.1
+const KST_OFFSET_MS = 9 * 60 * 60_000
+
+/** Today's usage like the backend: question cost since KST midnight, compare counts 2 (api-spec 1.5). */
+export function usageOf(ownerId: number, now: number = Date.now()): { dailyLimit: number; usedToday: number; resetsAt: string } {
+  const kstDay = Math.floor((now + KST_OFFSET_MS) / 86_400_000)
+  const start = kstDay * 86_400_000 - KST_OFFSET_MS
+  let used = 0
+  for (const conv of conversations) {
+    if (conv.ownerId !== ownerId) continue
+    for (const m of conv.messages) {
+      if (m.role === 'USER' && new Date(m.createdAt).getTime() >= start) used += conv.mode === 'COMPARE' ? 2 : 1
+    }
+  }
+  return { dailyLimit: DAILY_LIMIT, usedToday: used, resetsAt: new Date(start + 86_400_000).toISOString() }
+}
