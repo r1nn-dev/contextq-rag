@@ -94,7 +94,7 @@ chore/3-ci-github-actions-setup
 | React 프론트엔드 | `frontend` | `frontend/src/` |
 | 오프라인 수집·실험 스크립트 | `scripts` | `scripts/` |
 | RAG 평가 질문셋·결정 규칙·평가 러너 | `eval` | `eval/`, `ai-server/src/eval/` |
-| 프롬프트·모델·검색 설정 파일 | `configs` | `configs/` |
+| 프롬프트·모델·검색 설정 파일 | `configs` | `ai-server/configs/` |
 | 인프라 (Docker Compose) | `infra` | `infra/` |
 | CI 워크플로우 | `ci` | `.github/workflows/` |
 | 의존성 관리 | `deps` | `ai-server/pyproject.toml`, `backend/build.gradle`, `frontend/package.json` |
@@ -683,29 +683,37 @@ ADR은 수정하지 않는다. 결정이 바뀌면 새 ADR을 쓰고 이전 ADR 
 
 **프롬프트·설정:**
 
-- `configs/prompts/`, `configs/retrieval/`, `configs/models/` 아래 YAML 파일로만 관리한다.
+- `ai-server/configs/` 아래 파일로만 관리한다.
+  - `rag.yaml`: 검색(top-k·τ)·생성(프롬프트 버전)·재작성·스트림 설정
+  - `models.yaml`: 임베딩·생성 모델
+  - `ingest.yaml`: 수집·청킹 파라미터
+  - `prompts/{prompt_version}.j2`: 프롬프트 템플릿(Jinja2). 바꿀 때는 기존 파일을 고치지 않고 새 버전 파일을 추가한다(`docs/planning/policy.md` §5.5)
 - 코드에 프롬프트 문자열을 하드코딩하지 않는다.
 - 프롬프트·검색 파라미터 변경은 `feat` 또는 `perf`로 올리고 PR에 평가 수치(Before/After)를 필수로 붙인다.
 
 **평가셋:**
 
-- `ai-server/tests/datasets/<이름>_v<번호>.jsonl`로 버전을 파일명에 박는다.
+- 질문셋은 `eval/questions/{OOS,RET,SHR}/<ID>.yaml`에 문항별로 둔다. 일반화 검증 질문셋은 `eval/generalization/questions/`다.
+- 버전은 파일명이 아니라 Git 태그(`eval-v1`)로 고정한다. 결정 규칙(`eval/decision_rules.md`)도 결과보다 먼저 같은 태그로 고정한다.
 - 평가셋 변경은 별도 PR로 분리한다. 로직과 평가셋을 같이 바꾸면 Before/After 비교가 성립하지 않는다.
 - 측정 결과에는 평가셋 버전, LLM 모델명, 임베딩 모델, top-k 값, 채점자 모델을 함께 적는다.
 
 **RAG 평가 지표:**
 
-| 지표 | 설명 | 도구 |
+정의와 계산식은 `docs/experiments/evaluation.md` §2가 기준이다. 평가 러너는 `ai-server/src/eval/`(`uv run python -m src.eval.run`)다.
+
+| 지표 | 설명 | 실험 |
 |---|---|---|
-| Faithfulness | LLM 답변이 검색 컨텍스트에 근거하는 비율 | RAGAS |
-| Answer Relevance | 답변이 질문과 관련된 비율 | RAGAS |
-| Context Precision@k | 검색된 k개 문서 중 관련 문서 비율 | RAGAS |
-| Context Recall | 관련 문서가 검색 결과에 포함된 비율 | RAGAS |
+| Hit@K · MRR@K · Precision@K | 검색 Top-K에 gold 섹션이 들어온 비율·순위 | E1 · E2 |
+| 버전 혼입률 | Top-K 반환 청크 중 요청 소스와 다른 청크의 비율 | E1 |
+| Recall_NC · FPR_NC | 범위 밖 질문의 NO_CONTEXT 비율, 범위 안 질문의 오발동 비율(τ 결정) | E1 |
+| 버전 오류율 | 답변이 다른 버전 API를 쓴 비율(Claude 채점 + 사람 표본 κ) | E3 |
+| TTFT · 동시 처리 한계 | 첫 토큰 응답 시간, 부하에서 오류율·지연 | E5 · E6 |
 
 **데이터:**
 
-- 벡터 인덱스(`chroma_db/`), 원본 수집 데이터(`data/`)는 커밋하지 않는다.
-- 재생성 명령(수집 → 파싱 → 임베딩 순서)을 `docs/ops/data-pipeline.md`에 기록한다.
+- 벡터 인덱스(`CHROMA_DATA_DIR`, 기본 `ai-server/data/chroma`), 원본 수집 데이터(`INGEST_DATA_DIR`, 기본 `ai-server/data`)는 커밋하지 않는다.
+- 재생성 명령(수집 → 전처리·청킹 → 임베딩 → 검증 → 활성화)은 `docs/ops/local-setup.md`(인덱스 빌드)에, 스냅샷 복원은 `docs/ops/deployment.md`에 기록한다.
 
 **테스트 계층:**
 
@@ -713,7 +721,7 @@ ADR은 수정하지 않는다. 결정이 바뀌면 새 ADR을 쓰고 이전 ADR 
 | --- | --- | --- | --- |
 | 단위 | 청킹, 파싱, 메타데이터 필터 조건, 프롬프트 조립 | Mock | 매 커밋 (CI) |
 | LLM | 실제 Q&A 응답 품질, 출처 URL 정확성, 에러 처리 | 실제 | `eval` 라벨 / 로컬 `pytest -m llm` |
-| 평가 | 평가셋 전체 RAG 지표 (Faithfulness, Precision@k 등) | 실제 | `eval` 라벨 / 릴리즈 전 |
+| 평가 | 질문셋 전체 지표(Hit@K·버전 오류율 등, 위 표) | 실제 | 로컬 평가 러너 / 릴리즈 전. `eval` 라벨 PR은 질문셋 검증과 평가 로직 테스트만 돈다 |
 
 ---
 

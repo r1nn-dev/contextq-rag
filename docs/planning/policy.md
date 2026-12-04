@@ -1,6 +1,6 @@
 # 서비스 정책 및 상태 정의
 
-> 최종 수정일: 2026-12-02
+> 최종 수정일: 2026-12-04
 
 ---
 
@@ -90,7 +90,7 @@
 | 인덱스 VALIDATING 제한 시간 | 10분 | 검증 단계 최대 시간 | 초과 시 `FAILED(VALIDATION_TIMEOUT)`, 기존 인덱스 유지 |
 | FAILED 컬렉션 | 24시간 후 삭제 | 실패 인덱스 디버깅용 보관 | 디스크(20GiB) 보호 |
 | SUPERSEDED 인덱스 | 직전 1개만 보관 | 롤백 대상 | 시간이 아니라 개수 기준 (기획서 6.3) |
-| 대화 이력 | 영구 | 대화·메시지·출처 | 졸업작품 범위 삭제 정책 없음 |
+| 대화 이력 | 영구 (사용자 삭제 시 숨김) | 대화·메시지·출처 | 사용자가 대화를 삭제하면 상태값으로 숨기고(§6.1), 메시지·출처 행은 이용량 계산·운영 통계를 위해 보존한다. 물리 삭제 배치 없음 |
 | Postgres 백업 | 일 1회 03:00 KST, 7일 보관 | S3 `pg_dump` | RPO 24시간 |
 | 컨테이너 로그 | json-file 10MB × 3개 | 서비스별 로그 회전 | 디스크 보호 |
 
@@ -267,7 +267,8 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | 스냅샷 구성 | `snapshot-{source_key}-run{id}.tar.gz` = `records.jsonl`(컬렉션 레코드 덤프: id·본문·메타데이터·임베딩, id 순 정렬) + `manifest.json`(run id, commit_sha, 청킹 파라미터, 임베딩 모델·차원, 청크 수, `records.jsonl` 파일 checksum `records_sha256`, 내용 checksum `content_sha256`, 컬렉션 메타데이터, 검증 리포트). 임베디드 Chroma는 모든 컬렉션이 저장 파일 하나를 공유하므로 디렉터리를 run 단위로 떼어 내지 않는다. 전송 확인용 `.sha256` 파일을 함께 만든다 |
 | 스냅샷 복원 | `make restore-index SNAPSHOT=…` : 카탈로그·임베딩 모델·run id·컬렉션 중복을 먼저 확인하고 어긋나면 DB를 바꾸지 않고 거부한다. 통과하면 manifest의 run id로 RESTORING → 컬렉션 재적재 → VALIDATING(4.4 복원 검증) → READY → 활성화. 같은 run id는 다시 복원하지 않는다(run 레코드 보존) |
 | 스냅샷 보관 | S3 `s3://…/index-snapshots/`에 run별 보관. 최종 발표(12/10)까지 삭제하지 않음 |
-| 운영 수집 금지 | prod 프로필에서 수집·임베딩 명령과 재수집 API는 빈(bean) 자체를 등록하지 않음. 호출 시 `FORBIDDEN_IN_PROFILE`(403) |
+| 운영 수집 금지 | prod 프로필에서 수집·임베딩 명령과 ai-server 내부 수집 실행 API는 등록하지 않는다(`INGEST_ENABLED=true`면 기동 실패, INV-17). backend 재수집 트리거는 local·staging 외 프로필에서 ai-server를 부르지 않고 `FORBIDDEN_IN_PROFILE`(403)로 응답한다(API 명세 §5.2) |
+| 재수집 실행 | 관리자 재수집은 ai-server 프로세스 안에서 동시에 1건만 실행한다. 같은 소스에 진행 중 run(PENDING~VALIDATING·RESTORING)이 있으면 `INGEST_IN_PROGRESS`(409). 검증을 통과하면 READY에서 멈추고 활성화는 CLI로 한다(API 명세 §6.4) |
 
 ---
 
@@ -317,6 +318,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | `LOW_SIMILARITY` | top-1 similarity < τ | 호출 안 함 (INV-07) | `meta`(sources: [], no_context: true) → `done`(status: NO_CONTEXT) |
 | `LLM_ABSTAIN` | 컨텍스트는 통과했으나 모델이 근거 부족을 선언 | 호출함 | `meta`(sources 포함) → `done`(status: NO_CONTEXT) |
 - `LLM_ABSTAIN` 판정: 프롬프트가 근거 부족 시 기준 버전 줄 없이 `[[NO_ANSWER]]`만 출력하도록 지시한다. 모델이 그래도 기준 버전 머리말(`{display_name} 기준`)을 먼저 쓸 수 있으므로, ai-server는 앞 공백을 뺀 응답이 ① sentinel로 시작하거나 ② 머리말 뒤 공백 다음이 sentinel이면 근거 부족으로 판정한다. 응답 앞부분이 이 두 형태의 접두어인 동안만 보류하고(최대 머리말 길이 + 16자), 아니면 즉시 내보낸다. 근거 부족이면 보류분을 포함해 토큰을 하나도 내보내지 않고 NO_CONTEXT로 종결한다.
+- 문장 뒤 sentinel: 일반 답변이 시작된 뒤에 sentinel이 나오면(예: 거절 문장 + `[[NO_ANSWER]]`) 근거 부족으로 판정하지 않는다. sentinel부터 응답 끝까지 버리고, 앞부분만 답변으로 내보내고 저장한다. 이를 위해 방출 중에도 sentinel 접두어일 수 있는 끝부분(최대 sentinel 길이 − 1자)만 다음 토큰까지 보류하고, 스트림이 끝날 때 sentinel이 완성되지 않았으면 그대로 내보낸다. 종결 상태는 생성 종료 사유를 따른다(§10.2 — `stop`이면 COMPLETED). 이 답변은 `LLM_ABSTAIN` 집계에 넣지 않고 서비스 로그(`sentinel_truncated`)로 따로 센다.
 - 기획서의 NO_CONTEXT 처리율 지표(Q-oos τ 표본 9문항 기준 80% 이상, 소스별 9건 중 8건 이상 LLM 미호출)는 `LOW_SIMILARITY`만 집계한다. 모호한 질문(`tau_calibration: false`)은 표본에서 뺀다. `LLM_ABSTAIN`은 L3 완화 효과로 별도 집계한다.
 - 고정 안내문: "선택한 버전({label}, {commit_sha_7}) 문서에서 근거를 찾을 수 없습니다." + 다른 버전으로 질문하기 버튼(비교 가능한 경우).
 
@@ -329,6 +331,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | 프롬프트 규칙 | ① 컨텍스트 밖 지식으로 API·코드를 만들지 않는다 ② 주장마다 [n] 인용 ③ 선택 버전을 답변 첫 줄에 명시 ④ 코드 예시는 컨텍스트 코드에 근거 ⑤ 근거 부족 시 기준 버전 줄 없이 sentinel만 출력(③보다 우선) |
 | 프롬프트 버전 | `ai-server/configs/prompts/` 파일명(확장자 `.j2` 제외) = `prompt_version`(예: `single_v1`). 변경은 새 파일 추가(기존 버전 파일 수정 금지) + PR + 동일 질문셋 비교 결과 첨부 |
 | 인용 검증 | 스트림 종료 시 본문의 [n]을 파싱해 범위 밖 번호를 `done.invalidCitations`로 전송. UI는 해당 번호를 비활성 렌더 |
+| 답변 심볼 검증 (RAG-12) | 종결(COMPLETED·PARTIAL) 시 답변의 코드 블록·인라인 코드에서 API 심볼을 뽑아 선택 버전의 심볼 사전(수집한 문서에서 만든 버전별 목록)과 대조하고, 사전에 없는 심볼을 `done.symbolWarnings`로 전송(API 명세 §3.1). 다른 버전 사전에 있으면 그 소스 키를 함께 보낸다. 답변 본문은 바꾸지 않고 UI가 경고 배지로 표시한다. DB에 저장하지 않고 서비스 로그에만 남긴다. 사전이 없는 소스는 검사하지 않는다. 비교 모드는 대상이 아니다 |
 
 ### 5.6 생성(비교 모드)
 
@@ -379,7 +382,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | 동시 진행 | 대화당 진행 중 메시지 1개(INV-11). 위반 시 `CONVERSATION_BUSY`(409) |
 | 정렬·목록 | `updated_at` 내림차순, 커서 기반 페이지네이션 20개. `updated_at`은 assistant 메시지가 종결될 때 갱신 |
 | 목록 항목 | id, 제목, mode, 버전 라벨, 마지막 메시지 상태, 메시지 수, updated_at |
-| 삭제 | 제공하지 않음(영구 보존, 기획서 6.3) |
+| 삭제 | 본인 대화만 삭제할 수 있다(API 명세 §4.3). 상태값 삭제(`ACTIVE` → `DELETED`)이며, 삭제한 대화는 본인에게도 목록·상세·이어서 질문에서 보이지 않고 복구할 수 없다(삭제·타인·없는 대화 모두 404, INV-14). 진행 중 답변(PENDING·STREAMING·PROCESSING)이 있으면 `CONVERSATION_BUSY`(409). 메시지·출처는 지우지 않아 오늘 이용량(§8.1)과 관리자 요청 로그는 그대로다 |
 | 권한 | 소유자만 조회·이어서 질문. 타인 요청은 404(INV-14). 관리자도 타인 대화 조회 API는 없음 |
 
 ### 6.2 메시지 저장 항목
@@ -446,6 +449,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 - 동시 생성 20은 초기값이며 E6 결과로 확정한다. 대기열을 두지 않는 이유는 2GiB 메모리에서 대기 연결이 쌓이면 OOM이 먼저 오기 때문이다.
 - 관리자도 동일 한도를 적용한다. 평가 스크립트는 backend를 거치지 않고 ai-server 내부 API를 직접 호출하므로 사용자 한도의 영향을 받지 않는다.
 - 일일 한도 검사는 같은 트랜잭션에서 사용자 행을 `SELECT … FOR UPDATE`로 잠근 뒤 오늘(KST 00:00 이후) USER 메시지의 `quota_cost` 합계를 세고 질문을 저장한다. 같은 사용자의 동시 요청이 함께 한도를 넘지 않게 하기 위함이다.
+- 오늘 사용 횟수·일일 한도·초기화 시각은 내 정보 조회(API 명세 §1.5 `usage`)로 계정 정보 화면에 보여 준다. 같은 합계 규칙을 쓰고 잠그지 않는다.
 - 분당 한도는 사용자별 토큰 버킷(용량 10, 분당 10개 보충)이다. `Retry-After`는 다음 토큰까지 남은 초(올림)다.
 - 동시 스트림 자리는 스트림이 끝날 때(정상 종결·오류·클라이언트 취소·스트림 전 실패) 반납한다. 비교 모드는 클라이언트가 나가도 처리를 계속하므로(2.3) 처리가 끝날 때 반납한다. 게스트가 동시 스트림 한도에 걸리면 이미 차감한 질문을 환불한다.
 - **11/18 전시회 당일 한정**: nginx `/api/v1/chat/**` 30 → 60 req/분(burst 20), 게스트 신규 세션 IP당 30 → 60개/시간. `scripts/exhibition-profile.sh apply`로 적용, 11/19 00:00 `reset`으로 원복. W6 리허설에서 수치 부족 시 `apply` 실행 전 파라미터 조정 가능
@@ -519,7 +523,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | --- | --- |
 | `meta` | requestId, conversationId, messageId, sourceKey, ingestRunId, commitSha, ingestedAt, rewrittenQuery, noContext, sources[{rank, headingPath, permalink, siteUrl, similarity}] |
 | `token` | `t`(텍스트 조각) |
-| `done` | status(COMPLETED/PARTIAL/NO_CONTEXT/FAILED), statusReason, finishReason, usage{prompt, completion}, latency{rewriteMs, embedMs, retrieveMs, ttftMs, totalMs}, invalidCitations[], compareResult, model(실제 응답 모델명), promptVersion — model·promptVersion은 INV-13 스냅샷 원천 |
+| `done` | status(COMPLETED/PARTIAL/NO_CONTEXT/FAILED), statusReason, finishReason, usage{prompt, completion}, latency{rewriteMs, embedMs, retrieveMs, ttftMs, totalMs}, invalidCitations[], symbolWarnings[{symbol, foundIn[]}](단일 모드, 5.5), compareResult, model(실제 응답 모델명), promptVersion — model·promptVersion은 INV-13 스냅샷 원천 |
 | `error` | code, message, requestId, partial |
 | 주석 `: ping` | 10초 하트비트, 클라이언트는 무시 |
 
@@ -552,13 +556,14 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | Refresh 패밀리 (`app.token_families`) | `ACTIVE` → `REVOKED` (만료는 시각 비교) |
 | 게스트 세션 (`app.guest_sessions`) | `ACTIVE` → `EXHAUSTED` → 만료 / `ACTIVE` → 만료 (만료는 시각 비교) |
 | 사용자 계정 (`app.users`) | `ACTIVE` ↔ `LOCKED`(시간 경과로 자동 해제) |
-| 대화 (파생 상태, 저장하지 않음) | `OPEN` / `READ_ONLY`(메시지 100개 또는 소스 비활성) |
+| 대화 (`app.conversations.status`) | `ACTIVE` → `DELETED` (사용자 삭제, 되돌리지 않음) |
+| 대화 (파생 상태, 저장하지 않음) | `ACTIVE` 대화만: `OPEN` / `READ_ONLY`(메시지 100개 또는 소스 비활성) |
 
 ### 10.1 IngestRun
 
 | From | To | 트리거 | 부수 효과 |
 | --- | --- | --- | --- |
-| — | PENDING | `make ingest SOURCE=…` (local·staging) | run id 발급, 파라미터 기록 |
+| — | PENDING | `make ingest SOURCE=…` 또는 관리자 재수집(ai-server 내부 수집 실행 API) (local·staging) | ai-server가 run id 발급, 파라미터 기록 (ADR-005 개정) |
 | PENDING | COLLECTING | 수집 시작 | sparse checkout, `commit_sha` 기록 |
 | COLLECTING | PROCESSING | 체크아웃 완료 | 전처리·섹션 분리·청킹, 누락 스니펫 기록 |
 | PROCESSING | EMBEDDING | 청크 생성 완료 | 임베딩 API 호출, 토큰·비용 기록 |
@@ -571,7 +576,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | ACTIVE | SUPERSEDED | 다른 run 활성화 | 컬렉션 유지(롤백·in-flight 보호) |
 | SUPERSEDED | ACTIVE | `make rollback-index` | 현재 ACTIVE → SUPERSEDED |
 | SUPERSEDED | PURGED | 더 새로운 SUPERSEDED 발생 | 컬렉션 삭제, run 레코드는 보존 |
-| PENDING~VALIDATING | FAILED | 단계 오류·게이트 실패·제한 시간 초과 | `failure_stage`, `failure_reason` 기록, 기존 ACTIVE 유지 |
+| PENDING~VALIDATING | FAILED | 단계 오류·게이트 실패·제한 시간 초과, 또는 관리자 재수집 run(`triggered_by = API`)이 ai-server 재시작으로 중단 | `failure_stage`, `failure_reason`(중단은 `INTERRUPTED`) 기록, 기존 ACTIVE 유지 |
 | FAILED | PURGED | 24시간 경과 | 컬렉션 삭제 |
 
 ### 10.2 Assistant 메시지
@@ -583,7 +588,7 @@ INV-17 prod 프로필에서는 수집·임베딩 경로와 mock LLM이 비활성
 | PENDING | PROCESSING | ai-server 호출 시작(비교) | — |
 | PENDING | NO_CONTEXT | top-1 < τ | `LOW_SIMILARITY` |
 | PENDING | FAILED | 연결 실패·첫 이벤트 타임아웃·5xx·ai-server 스트림 전 오류·클라이언트 취소·150초 고착 | `AI_UNAVAILABLE` · `UPSTREAM_TIMEOUT` · `LLM_ERROR` · `CLIENT_ABORTED` · `STALE` · `PERSIST_ERROR` · ai-server 스트림 전 오류 코드(`AI_BUSY`·`INDEX_NOT_ACTIVE` 등, API 명세 §3.1) |
-| STREAMING | COMPLETED | `done`, finishReason=stop | — |
+| STREAMING | COMPLETED | `done`, finishReason=stop. 답변 뒤에 붙은 sentinel은 지우고 여기로 온다(§5.4 문장 뒤 sentinel) | — |
 | STREAMING | NO_CONTEXT | sentinel 감지 | `LLM_ABSTAIN` |
 | STREAMING | PARTIAL | 토큰 ≥ 1 상태에서 중단 | `CLIENT_ABORTED` · `UPSTREAM_IDLE_TIMEOUT` · `LLM_ERROR` · `LENGTH` · `MAX_DURATION` · `AI_UNAVAILABLE`(종결 이벤트 없이 연결 끊김) · ai-server `error` 이벤트 코드 |
 | STREAMING | FAILED | 토큰 0 상태에서 중단, 또는 150초 고착 | 위와 동일 · `STALE` · `PERSIST_ERROR` |

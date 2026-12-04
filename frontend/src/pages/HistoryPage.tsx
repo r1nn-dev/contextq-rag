@@ -1,7 +1,7 @@
 // Conversation history (docs/ui/screenshots/14). Cursor paging by 20 (api-spec 4.1).
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router'
 import { fetchConversations } from '@/api/conversations'
 import { ApiError } from '@/api/http'
 import { Icon } from '@/components/common/Icon'

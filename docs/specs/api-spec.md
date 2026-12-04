@@ -1,6 +1,6 @@
 # API 명세서
 
-> 최종 수정일: 2026-12-02
+> 최종 수정일: 2026-12-04
 
 ---
 
@@ -111,15 +111,16 @@ record CursorResponse<T>(
 | `AUTH_REFRESH_EXPIRED` | 401 | Auth | 패밀리 7일 절대 만료 |
 | `AUTH_REFRESH_REUSED` | 401 | Auth | USED 토큰 5초 유예 이후 재제출 → 패밀리 전체 REVOKED |
 | `FORBIDDEN` | 403 | Auth | 비관리자 `/admin/**` 접근 |
-| `FORBIDDEN_IN_PROFILE` | 403 | Auth | prod 환경 재수집 트리거 호출 |
+| `FORBIDDEN_IN_PROFILE` | 403 | Auth | local·staging 외 프로필(prod·loadtest)에서 재수집 트리거 호출 |
 | `GUEST_MODE_NOT_ALLOWED` | 403 | Guest | 게스트 COMPARE 모드 시도 |
-| `CONVERSATION_NOT_FOUND` | 404 | Conv | 없는 대화 또는 타인 대화 (INV-14, 소유자 여부 미노출) |
+| `CONVERSATION_NOT_FOUND` | 404 | Conv | 없는 대화·타인 대화·삭제한 대화 (INV-14, 소유자·삭제 여부 미노출) |
 | `USER_NOT_FOUND` | 404 | Admin | 관리자 계정 잠금 해제 대상 사용자 없음 (§5.4) |
 | `SOURCE_NOT_FOUND` | 404 | Index | `source_key` 미존재 |
 | `AUTH_REFRESH_CONFLICT` | 409 | Auth | USED 토큰 5초 유예 내 재제출 → 1회 재시도 |
-| `CONVERSATION_BUSY` | 409 | Conv | 진행 중 ASSISTANT 메시지 존재 (INV-11) |
+| `CONVERSATION_BUSY` | 409 | Conv | 진행 중 ASSISTANT 메시지 존재 (INV-11). 대화 삭제 요청에도 적용 |
 | `CONVERSATION_FULL` | 409 | Conv | 메시지 100개 도달 |
 | `SOURCE_UNAVAILABLE` | 409 | Conv | 비활성 버전으로 질문 |
+| `INGEST_IN_PROGRESS` | 409 | Index | 재수집 요청 시 같은 소스의 run이 진행 중(PENDING~VALIDATING·RESTORING)이거나 ai-server가 다른 재수집을 실행 중 |
 | `AUTH_LOCKED` | 429 | Auth | 5회 실패 잠금. `Retry-After` 포함 |
 | `GUEST_QUOTA_EXCEEDED` | 429 | Guest | 게스트 5회 소진 |
 | `GUEST_SESSION_LIMIT` | 429 | Guest | IP당 신규 세션 30개/시간 초과 |
@@ -164,7 +165,7 @@ record CursorResponse<T>(
 | `GET /sources` | ✅ | ✅ | ✅ |
 | `POST /chat/stream` SINGLE | ✅ 5회 한도 | ✅ | ✅ |
 | `POST /chat/stream` COMPARE | ❌ 403 | ✅ | ✅ |
-| `GET /conversations`, `GET /conversations/{id}` | ❌ 401 | ✅ 본인만 | ✅ 본인만 |
+| `GET /conversations`, `GET /conversations/{id}`, `DELETE /conversations/{id}` | ❌ 401 | ✅ 본인만 | ✅ 본인만 |
 | `GET /admin/**` | ❌ 401 | ❌ 403 | ✅ |
 | `POST /admin/index/ingest/{key}` P2 | ❌ | ❌ | ✅ local·staging 전용 |
 | `/internal/v1/**` (ai-server) | 내부망 전용 (외부 불가) |  |  |
@@ -419,7 +420,7 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
 - **Method / URI**: `GET /api/v1/auth/me`
 - **인증**: JWT 필수
 - **Idempotency**: 멱등
-- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화에 사용.
+- **설명**: Access Token의 `sub` 클레임으로 사용자 정보 조회. 토큰 갱신 없이 UI 초기화와 계정 정보 화면에 사용.
 
 **응답 200**
 
@@ -431,10 +432,23 @@ Set-Cookie: `devdocs_rt=; Max-Age=0; Path=/api/v1/auth; HttpOnly; Secure; SameSi
     "userId":    12,
     "email":     "user@example.com",
     "role":      "ROLE_USER",
-    "createdAt": "2026-10-01T10:15:30Z"
+    "createdAt": "2026-10-01T10:15:30Z",
+    "usage": {
+      "dailyLimit": 100,
+      "usedToday":  12,
+      "resetsAt":   "2026-10-01T15:00:00Z"
+    }
   }
 }
 ```
+
+| 필드 | 설명 |
+| --- | --- |
+| `usage.dailyLimit` | 로그인 사용자 일일 질문 한도(정책서 §8.1). 관리자도 같다 |
+| `usage.usedToday` | 오늘(KST 00:00 이후) USER 메시지 `quota_cost` 합계. 비교 질문은 2로 센다. 삭제한 대화의 질문도 포함한다(정책서 §6.1) |
+| `usage.resetsAt` | 다음 KST 00:00을 UTC ISO-8601로 나타낸 값 |
+
+- `usedToday`는 조회 시점 값이며 잠그지 않는다. 질문 수락 시 한도 판정(§3.1)은 따로 잠근 뒤 다시 센다.
 
 **에러**
 
@@ -654,9 +668,17 @@ data: {"event":"done", "status":"COMPLETED", ...}
   "finishReason":    "stop",
   "usage":           { "prompt": 1240, "completion": 312 },
   "latency":         { "rewriteMs": 450, "embedMs": 80, "retrieveMs": 120, "ttftMs": 1850, "totalMs": 5300 },
-  "invalidCitations": []
+  "invalidCitations": [],
+  "symbolWarnings":  [
+    { "symbol": "initialize_agent", "foundIn": ["langchain_v03"] }
+  ]
 }
 ```
+
+- `symbolWarnings`(선택, 단일 모드): 답변의 코드 블록·인라인 코드에 있는 API 심볼 중 선택 버전의 심볼 사전에 없는 것이다(정책서 §5.5 답변 심볼 검증).
+  - `status`가 `COMPLETED`·`PARTIAL`이고 그 소스의 심볼 사전이 있을 때만 넣는다. 검사했는데 없으면 빈 배열이고, 검사하지 않았으면 필드가 없다.
+  - `symbol`은 답변에 처음 나온 순서이며 최대 10개다. `foundIn`은 그 심볼이 사전에 있는 다른 소스 키(카탈로그 순서)이고, 어느 버전에도 없으면 빈 배열이다.
+  - 답변 본문은 바꾸지 않는다. DB에 저장하지 않으므로 대화 상세 조회(§4.2)에는 없다.
 
 | done.status | 의미 |
 | --- | --- |
@@ -687,7 +709,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 | `AUTH_TOKEN_MISSING` | 401 | 비로그인 + 쿠키 없음 |
 | `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
 | `GUEST_MODE_NOT_ALLOWED` | 403 | 게스트 COMPARE 시도 |
-| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화 또는 타인 대화 |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·삭제한 대화 |
 | `SOURCE_NOT_FOUND` | 404 | source\_key 미존재 |
 | `CONVERSATION_BUSY` | 409 | 진행 중 메시지 존재 |
 | `CONVERSATION_FULL` | 409 | 메시지 100개 도달 |
@@ -746,7 +768,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 
 > **서비스**: backend (Spring Boot)\
 **대응 테이블**: `app.conversations`, `app.messages`, `app.message_sources`\
-**인증**: JWT 필수 (게스트 접근 불가, 대화 영구 보존)
+**인증**: JWT 필수 (게스트 접근 불가). 삭제한 대화(`status = DELETED`)는 이 절의 모든 API에서 없는 대화로 취급한다
 
 ---
 
@@ -755,7 +777,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 - **Method / URI**: `GET /api/v1/conversations`
 - **인증**: JWT
 - **Idempotency**: 멱등
-- **설명**: 본인 대화 목록. `updated_at` 내림차순. 커서 기반 페이지네이션 20개. 삭제 API 없음(영구 보존).
+- **설명**: 본인 대화 목록. `updated_at` 내림차순. 커서 기반 페이지네이션 20개. 삭제한 대화는 넣지 않는다(§4.3).
 
 **쿼리 파라미터**
 
@@ -929,7 +951,47 @@ data: {"event":"done", "status":"COMPLETED", ...}
 | `INVALID_REQUEST` | 400 | `conversationId`가 정수가 아님 |
 | `AUTH_TOKEN_MISSING` | 401 | JWT 없음 |
 | `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
-| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화 또는 타인 대화 (INV-14) |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·삭제한 대화 (INV-14) |
+
+---
+
+### 4.3 대화 삭제
+
+- **Method / URI**: `DELETE /api/v1/conversations/{conversationId}`
+- **인증**: JWT
+- **Rate Limit**: nginx 일반 구역(§0.7)
+- **Idempotency**: 비멱등 (이미 삭제한 대화를 다시 요청하면 404)
+- **설명**: 본인 대화를 삭제 상태(`status = DELETED`)로 바꾼다. 메시지·출처 행은 지우지 않는다(정책서 §6.1). 삭제한 대화는 목록(§4.1)·상세(§4.2)·이어서 질문(§3.1)에서 없는 대화로 취급하며 되돌리는 API는 없다.
+
+**경로 변수**: `conversationId` — 정수
+
+**요청**: 바디 없음.
+
+**응답 200**
+
+```json
+{
+  "success": true,
+  "message": "대화를 삭제했습니다.",
+  "data": null
+}
+```
+
+**처리 규칙**
+
+- 대화 행을 잠근 뒤(`SELECT … FOR UPDATE`) 진행 중 ASSISTANT 메시지(PENDING·STREAMING·PROCESSING)가 있는지 본다. 있으면 409 `CONVERSATION_BUSY`이고 상태를 바꾸지 않는다. 질문 수락(§3.1)도 같은 행을 잠그므로 삭제와 새 질문이 동시에 들어와도 둘 중 하나만 성공한다.
+- `updated_at`은 바꾸지 않는다(목록 정렬 기준이며 삭제한 대화는 목록에 없다).
+- 오늘 이용량(정책서 §8.1)은 USER 메시지 합계로 세므로 삭제해도 줄지 않는다.
+
+**에러**
+
+| 코드 | HTTP | 조건 |
+| --- | --- | --- |
+| `INVALID_REQUEST` | 400 | `conversationId`가 정수가 아님 |
+| `AUTH_TOKEN_MISSING` | 401 | JWT 없음 |
+| `AUTH_TOKEN_EXPIRED` | 401 | Access Token 만료 |
+| `CONVERSATION_NOT_FOUND` | 404 | 없는 대화·타인 대화·이미 삭제한 대화 (INV-14) |
+| `CONVERSATION_BUSY` | 409 | 진행 중 답변이 있음 |
 
 ## 5. 관리자 (Admin)
 
@@ -953,6 +1015,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
   "success": true,
   "message": null,
   "data": {
+    "ingestEnabled": true,
     "sources": [
       {
         "sourceKey":      "langchain_v03",
@@ -998,6 +1061,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 
 **응답 규칙**
 
+- `ingestEnabled`는 backend 프로필이 local·staging이면 true다. 화면은 false면 재수집 버튼을 숨긴다(§5.2). ai-server 쪽 등록 여부(`INGEST_ENABLED`)는 반영하지 않으므로, true여도 재수집 요청이 503으로 끝날 수 있다.
 - `sources`는 ai-server §6.6 응답을 그대로 옮긴다. 카탈로그의 모든 소스(비활성 포함)이고, `activeRun`은 ACTIVE run이 없으면 null이다.
 - `recentRuns`는 소스별 최근 수집 run 5개(`created_at` 내림차순)다. `failureStage`는 `FAILED`일 때만 있고, `startedAt`은 수집을 시작하지 않은 run이면 null이다.
 - `usageSummary`의 날짜는 KST(정책서 §8.1 일일 한도와 같은 기준)다.
@@ -1023,7 +1087,7 @@ data: {"event":"done", "status":"COMPLETED", ...}
 - **인증**: JWT + ADMIN
 - **Rate Limit**: 없음 (운영 환경 자체 403)
 - **Idempotency**: 비멱등
-- **설명**: 지정 소스의 수집·임베딩·검증·활성화를 백그라운드로 실행. local·staging 프로필 전용. prod 환경 호출 시 `FORBIDDEN_IN_PROFILE`(403).
+- **설명**: 지정 소스의 수집·전처리·임베딩·검증을 ai-server 백그라운드 작업으로 시작한다(ADR-005 개정). 검증을 통과하면 run은 READY에서 멈추고, 활성화(READY → ACTIVE)는 지금처럼 `make activate-index`로 한다. local·staging 프로필 전용이며 그 밖의 프로필(prod·loadtest)에서는 `FORBIDDEN_IN_PROFILE`(403).
 
 **경로 변수**: `sourceKey` — 문자열 예: `langchain_v03`
 
@@ -1039,6 +1103,12 @@ data: {"event":"done", "status":"COMPLETED", ...}
 | --- | --- | --- | --- |
 | `acceptDrift` | boolean | false | VALIDATING 게이트에서 청크 수 드리프트(직전 ACTIVE 대비 ±30% 초과, `policy.md` §4.4) 허용 시 true |
 
+**처리 흐름**
+
+1. 인증·권한 검사(ADMIN) 뒤 프로필을 확인한다. local·staging이 아니면 ai-server를 부르지 않고 403 `FORBIDDEN_IN_PROFILE`.
+2. ai-server `POST /internal/v1/pipeline/ingest`(§6.4)를 `{sourceKey, acceptDrift}`로 호출한다. run은 ai-server가 만든다. backend는 `ai` 스키마에 쓰지 않는다(정책서 §9.4).
+3. ai-server가 202로 돌려준 `runId`를 `ingestRunId`로 응답한다. 진행 상태는 인덱스 현황 API(§5.1)의 `recentRuns`로 확인한다.
+
 **응답 202**
 
 ```json
@@ -1053,10 +1123,13 @@ data: {"event":"done", "status":"COMPLETED", ...}
 
 | 코드 | HTTP | 조건 |
 | --- | --- | --- |
+| `INVALID_REQUEST` | 400 | 요청 바디 형식 오류(`acceptDrift`가 boolean 아님) |
 | `AUTH_TOKEN_MISSING` | 401 | JWT 없음 |
 | `FORBIDDEN` | 403 | ROLE\_USER 접근 |
-| `FORBIDDEN_IN_PROFILE` | 403 | prod 환경 호출 |
-| `SOURCE_NOT_FOUND` | 404 | sourceKey 미존재 |
+| `FORBIDDEN_IN_PROFILE` | 403 | local·staging 외 프로필에서 호출 |
+| `SOURCE_NOT_FOUND` | 404 | sourceKey가 카탈로그에 없음(ai-server 404 전달) |
+| `INGEST_IN_PROGRESS` | 409 | 같은 소스의 run이 진행 중이거나 다른 재수집이 실행 중(ai-server 409 전달) |
+| `AI_UNAVAILABLE` | 503 | ai-server 연결 실패·타임아웃(3초)·그 밖의 ai-server 오류. 내부 API가 등록되지 않은 경우(404, `INGEST_ENABLED=false`)도 여기에 포함. run은 만들어지지 않았거나 ai-server 기록만 남는다 |
 
 ---
 
@@ -1306,6 +1379,7 @@ data: {"event":"done", "status":"NO_CONTEXT", "statusReason":"LOW_SIMILARITY", "
 | 그 밖의 `finishReason`(예: `content_filter`) | `done` PARTIAL, `statusReason`=대문자 사유 |
 | 유사도 미달 | `meta(noContext=true)` → `done` NO_CONTEXT, `LOW_SIMILARITY` |
 | sentinel `[[NO_ANSWER]]` | `meta`(sources 포함) → `done` NO_CONTEXT, `LLM_ABSTAIN` (토큰 없음) |
+| 답변 본문 뒤의 sentinel | sentinel부터 끝까지 버리고 앞부분만 토큰으로 보냄. 종결은 위 `finishReason` 규칙 그대로(`stop`이면 COMPLETED, 정책서 §5.4) |
 | 단일 스트림 120초 초과 | 토큰 ≥ 1: `done` PARTIAL, 0개: `done` FAILED — 둘 다 `statusReason=MAX_DURATION` |
 | 질의 임베딩·OpenAI 생성 실패 | `error` `LLM_ERROR` (`partial` = 토큰 수신 여부) |
 | 스트림 중 인덱스 오류(컬렉션 삭제 등) | `error` + 해당 코드(`INDEX_NOT_ACTIVE` 등) |
@@ -1433,35 +1507,44 @@ data: {"event":"done", "status":"NO_CONTEXT", "statusReason":"LOW_SIMILARITY", "
 - **Method / URI**: `POST /internal/v1/pipeline/ingest`
 - **서비스**: ai-server (FastAPI)
 - **인증**: `X-Internal-Token`
-- **설명**: backend가 `POST /api/v1/admin/index/ingest/{sourceKey}` 처리 후 비동기로 호출. 수집→전처리→임베딩→검증 파이프라인 전체를 백그라운드로 실행. 완료 시 READY 상태로 전이 (ACTIVE 전환은 별도 명령).
+- **설명**: backend의 재수집 트리거(§5.2)가 호출. ai-server가 PENDING run을 만들어 run id를 바로 응답하고, 수집→전처리→임베딩→검증을 같은 프로세스의 백그라운드 작업으로 실행한다(ADR-005 개정). 검증을 통과하면 READY에서 멈춘다(ACTIVE 전환은 별도 명령).
+- **등록 조건**: `APP_PROFILE`이 local·staging이고 `INGEST_ENABLED=true`일 때만 라우터를 등록한다. 그 밖에는 경로가 없다(404). prod에서는 `INGEST_ENABLED=true`면 기동하지 않는다(INV-17).
 
 **요청 바디**
 
 ```json
 {
-  "runId":       9,
   "sourceKey":   "langchain_v03",
   "acceptDrift": false
 }
 ```
 
-| 필드 | 설명 |
-| --- | --- |
-| `runId` | `ai.ingest_runs`의 PK. backend가 INSERT 후 전달 |
-| `acceptDrift` | VALIDATING 게이트 청크 수 드리프트(±30% 초과) 허용 여부 |
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| `sourceKey` | string | Y | `ai.sources` 카탈로그의 소스 키 |
+| `acceptDrift` | boolean | N (기본 false) | VALIDATING 게이트 청크 수 드리프트(±30% 초과) 허용 여부 |
 
 **응답 202**
 
 ```json
-{ "runId": 9, "status": "COLLECTING" }
+{ "runId": 9, "status": "PENDING" }
 ```
+
+**실행 규칙**
+
+- 수집 파라미터(청킹 전략 등)는 CLI `make ingest`와 같은 설정 파일 값을 쓴다. 요청으로 바꾸지 않는다.
+- 동시 실행은 프로세스 안에서 1건이다. 다른 재수집이 실행 중이거나, 같은 소스에 진행 중 run(PENDING~VALIDATING·RESTORING)이 있으면 run을 만들지 않고 409.
+- 단계 오류·게이트 실패는 CLI와 같이 FAILED로 기록한다(정책서 §10.1). 기존 ACTIVE는 그대로다.
+- 이 API로 만든 run은 `triggered_by = API`로 기록한다(CLI는 `CLI`, DB 설계 §3.11). ai-server가 기동할 때 `triggered_by = API`이면서 진행 중 상태(PENDING~VALIDATING)로 남은 run은 FAILED(`failure_stage`=그 상태, `failure_reason`=`INTERRUPTED`)로 바꾼다. 백그라운드 작업은 프로세스와 함께 끝나므로 이 run들은 중단된 것이다. 호스트에서 실행 중일 수 있는 CLI run은 건드리지 않는다.
 
 **에러**
 
 | 코드 | HTTP | 조건 |
 | --- | --- | --- |
 | `INVALID_REQUEST` | 400 | 필드 검증 실패 |
-| `SOURCE_NOT_FOUND` | 404 | sourceKey 미존재 |
+| `INTERNAL_UNAUTHORIZED` | 401 | `X-Internal-Token` 누락·불일치 |
+| `SOURCE_NOT_FOUND` | 404 | sourceKey가 카탈로그에 없음 |
+| `INGEST_IN_PROGRESS` | 409 | 위 동시 실행 규칙 위반 |
 
 ---
 
@@ -1562,7 +1645,7 @@ data: {"event":"done", "status":"NO_CONTEXT", "statusReason":"LOW_SIMILARITY", "
 | ai-server | backend | `POST /internal/v1/chat/stream` | RAG 질의 SSE 스트리밍 | 3초 타임아웃 → `AI_UNAVAILABLE`(503). 첫 이벤트 15초 초과 → `UPSTREAM_TIMEOUT`(504). 게스트 이용 횟수 환불 |
 | ai-server | backend | `GET /internal/v1/health` | Docker Compose healthcheck, 장애 감지 | 503 시 nginx가 backend 기동 보류 |
 | ai-server | backend | `GET /internal/v1/sources` | 소스 메타 캐시 갱신 (60초) | 캐시 만료 전 응답 실패 시 캐시 유지 |
-| ai-server | backend | `POST /internal/v1/pipeline/ingest` | 수집·임베딩·검증 파이프라인 비동기 실행 | 호출 실패 시 ingest_run FAILED 처리 |
+| ai-server | backend | `POST /internal/v1/pipeline/ingest` | 관리자 재수집 — run 생성과 수집·임베딩·검증 비동기 실행 (local·staging) | 3초 타임아웃·연결 실패 → `AI_UNAVAILABLE`(503). run 상태는 ai-server가 기록 |
 | ai-server | backend | `POST /internal/v1/index/reload` | ACTIVE 전환 후 ai-server 캐시 즉시 무효화 | 실패 시 경고 로그. 60초 후 캐시 자연 만료로 보완 |
 | ai-server | backend | `GET /internal/v1/index/status` | 관리자 인덱스 현황(§5.1) | 실패 시 503 `AI_UNAVAILABLE` |
 
@@ -1609,7 +1692,7 @@ meta (noContext=true)      → done (status: NO_CONTEXT)
 | --- | --- | --- |
 | `meta` | `event`, `requestId`, `conversationId`, `messageId` | `sourceKey`, `ingestRunId`, `commitSha`, `ingestedAt`, `rewrittenQuery`, `noContext`, `sources[]` |
 | `token` | `event`, `t` | — |
-| `done` | `event`, `status` | `statusReason`, `finishReason`, `usage`, `latency`, `invalidCitations`, `compareResult`, `model`, `promptVersion` |
+| `done` | `event`, `status` | `statusReason`, `finishReason`, `usage`, `latency`, `invalidCitations`, `symbolWarnings`(단일 모드), `compareResult`, `model`, `promptVersion` |
 | `error` | `event`, `code`, `message`, `requestId`, `partial` | — |
 
 ### B.4 비교 모드 meta 추가 필드

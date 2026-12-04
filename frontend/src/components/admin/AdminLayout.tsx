@@ -1,6 +1,6 @@
 // Admin shell (docs/ui/screenshots/16, 17). Guests go to login; non-admins see 403.
 
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { Icon, type IconName } from '@/components/common/Icon'
 import { Logo } from '@/components/common/Logo'
 import { ThemeToggle } from '@/components/common/ThemeToggle'

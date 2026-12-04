@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router'
 import { signup } from '@/api/auth'
 import { ApiError } from '@/api/http'
 import { Logo } from '@/components/common/Logo'
