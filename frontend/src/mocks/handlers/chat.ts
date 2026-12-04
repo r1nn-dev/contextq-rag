@@ -132,6 +132,13 @@ route('POST', '/chat/stream', (req) => {
       usage: { prompt: 1240, completion: 312 },
       latency: { rewriteMs: 0, embedMs: 80, retrieveMs: 120, ttftMs: 1500, totalMs: 4800 },
       invalidCitations: fixture.sources.length < 3 ? [] : [7],
+      // a question naming AgentExecutor shows the badge (api-spec 3.1 symbolWarnings, design.md §4.2)
+      symbolWarnings: question.includes('AgentExecutor')
+        ? [
+            { symbol: 'AgentExecutor', foundIn: ['langchain_v03'] },
+            { symbol: 'MadeUpRetriever', foundIn: [] },
+          ]
+        : [],
     },
   })
   return sseResponse(frames, req.signal)
