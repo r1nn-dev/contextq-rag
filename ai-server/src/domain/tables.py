@@ -89,6 +89,10 @@ class ComparePair(Base):
     created_at: Mapped[datetime] = mapped_column(Timestamp, nullable=False, default=func.now())
 
 
+TRIGGER_CLI = "CLI"
+TRIGGER_API = "API"
+
+
 class IngestRun(Base):
     """수집 실행 이력 — 상태 전이는 정책서 §10.1."""
 
@@ -108,6 +112,8 @@ class IngestRun(Base):
     prev_chunk_count: Mapped[int | None] = mapped_column(Integer)
     missing_snippets_count: Mapped[int | None] = mapped_column(Integer)
     accept_drift: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # run을 만든 경로 — CLI(make ingest·restore-index) / API(관리자 재수집, db-design §3.11)
+    triggered_by: Mapped[str] = mapped_column(String(10), nullable=False, default=TRIGGER_CLI)
     failure_stage: Mapped[str | None] = mapped_column(String(30))
     failure_reason: Mapped[str | None] = mapped_column(Text)
     validation_report: Mapped[dict[str, Any] | None] = mapped_column(JsonColumn)
