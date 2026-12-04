@@ -4,6 +4,7 @@ import com.r1nn.contextq.auth.dto.MeResponse;
 import com.r1nn.contextq.auth.repository.UserRepository;
 import com.r1nn.contextq.common.error.BusinessException;
 import com.r1nn.contextq.common.error.ErrorCode;
+import com.r1nn.contextq.common.usage.DailyUsageReader;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserQueryService {
 
   private final UserRepository users;
+  private final DailyUsageReader dailyUsage;
 
-  public UserQueryService(UserRepository users) {
+  public UserQueryService(UserRepository users, DailyUsageReader dailyUsage) {
     this.users = users;
+    this.dailyUsage = dailyUsage;
   }
 
   /**
@@ -24,7 +27,7 @@ public class UserQueryService {
   public MeResponse me(Long userId) {
     return users
         .findById(userId)
-        .map(MeResponse::from)
+        .map(user -> MeResponse.from(user, dailyUsage.today(user.getId())))
         .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_TOKEN_INVALID));
   }
 }
