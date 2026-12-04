@@ -15,7 +15,7 @@ def _settings(profile: str, ingest_enabled: bool) -> Settings:
     [
         ("local", True, True),
         ("staging", True, True),
-        ("loadtest", True, True),
+        ("loadtest", True, False),  # 정책서 §9.1: 수집·임베딩 CLI는 loadtest에서 X
         ("local", False, False),
         ("prod", False, False),
     ],
@@ -31,7 +31,9 @@ def test_ingest_command_registered_only_when_allowed() -> None:
         build_parser(_settings("local", False)).parse_args(["ingest", "--source", "k"])
 
 
-@pytest.mark.parametrize(("profile", "enabled"), [("prod", False), ("local", False)])
+@pytest.mark.parametrize(
+    ("profile", "enabled"), [("prod", False), ("local", False), ("loadtest", True)]
+)
 def test_main_rejects_ingest_with_forbidden_message(
     profile: str, enabled: bool, capsys: pytest.CaptureFixture[str]
 ) -> None:

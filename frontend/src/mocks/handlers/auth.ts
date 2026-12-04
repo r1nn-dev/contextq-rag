@@ -4,6 +4,7 @@
 
 import { isRecord } from '@/types/api'
 import { validateCredentials, type Me } from '@/types/auth'
+import { usageOf } from '../conversations'
 import { fail, ok, route, type MockRequest } from '../router'
 import { ACCESS_TTL_MS, mockState, userById, type MockUser } from '../state'
 
@@ -112,6 +113,7 @@ route('GET', '/auth/me', (req) => {
     email: auth.user.email,
     role: auth.user.role,
     createdAt: auth.user.createdAt,
+    usage: usageOf(auth.user.userId),
   }
   return ok(me)
 })

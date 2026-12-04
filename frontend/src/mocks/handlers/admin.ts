@@ -1,7 +1,14 @@
-// Admin mocks (api-spec 5). The mock behaves like the prod profile for re-ingest,
-// so the disabled button state of docs/ui/screenshots/16 can be seen.
+// Admin mocks (api-spec 5). The mock plays a local profile, so re-ingest can be tried
+// end to end (design.md §4.6).
 
-import type { AdminLog, AdminUser, IndexStatusResponse } from '@/types/admin'
+import type {
+  AdminLog,
+  AdminUser,
+  IndexStatusResponse,
+  IngestRunStatus,
+  IngestTriggerResponse,
+  RecentRun,
+} from '@/types/admin'
 import { conversations } from '../conversations'
 import { MOCK_SOURCES } from '../data'
 import { mockState, userById, type MockUser } from '../state'
@@ -16,6 +23,34 @@ function requireAdmin(req: MockRequest): Response | null {
   return null
 }
 
+// re-ingest in the mock (api-spec 5.2): a run moves one stage every few seconds and stops at READY,
+// like ai-server; activation stays a server command (design.md §4.6)
+interface MockIngest {
+  runId: number
+  sourceKey: string
+  startedAt: number
+}
+const mockIngests: MockIngest[] = []
+let nextIngestRunId = 20
+const INGEST_STAGES: IngestRunStatus[] = ['PENDING', 'COLLECTING', 'PROCESSING', 'EMBEDDING', 'VALIDATING']
+const INGEST_STAGE_MS = 2500
+
+function ingestStatus(run: MockIngest, now = Date.now()): IngestRunStatus {
+  const stage = Math.floor((now - run.startedAt) / INGEST_STAGE_MS)
+  return stage < INGEST_STAGES.length ? INGEST_STAGES[stage] : 'READY'
+}
+
+function ingestRunsOf(sourceKey: string): RecentRun[] {
+  return mockIngests
+    .filter((r) => r.sourceKey === sourceKey)
+    .reverse()
+    .map((r) => ({
+      ingestRunId: r.runId,
+      status: ingestStatus(r),
+      startedAt: ingestStatus(r) === 'PENDING' ? null : new Date(r.startedAt + INGEST_STAGE_MS).toISOString(),
+    }))
+}
+
 function day(offset: number): string {
   return new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
 }
@@ -24,6 +59,7 @@ route('GET', '/admin/index/status', (req) => {
   const denied = requireAdmin(req)
   if (denied !== null) return denied
   const body: IndexStatusResponse = {
+    ingestEnabled: true, // the mock plays a local profile
     sources: MOCK_SOURCES.sources.map((s, i) => ({
       sourceKey: s.sourceKey,
       displayName: s.displayName,
@@ -43,6 +79,7 @@ route('GET', '/admin/index/status', (req) => {
         completedAt: `${s.activeRun.ingestedAt}T03:00:48Z`,
       },
       recentRuns: [
+        ...ingestRunsOf(s.sourceKey),
         { ingestRunId: 7 + i, status: 'ACTIVE', startedAt: `${s.activeRun.ingestedAt}T03:00:00Z` },
         { ingestRunId: 5 + i, status: 'SUPERSEDED', startedAt: '2026-10-21T03:00:00Z' },
         ...(i === 1 ? [{ ingestRunId: 3, status: 'FAILED' as const, startedAt: '2026-10-14T03:00:00Z', failureStage: 'VALIDATING' }] : []),
@@ -67,7 +104,13 @@ route('POST', '/admin/index/ingest/:sourceKey', (req) => {
   if (MOCK_SOURCES.sources.every((s) => s.sourceKey !== req.params.sourceKey)) {
     return fail('SOURCE_NOT_FOUND', '존재하지 않는 소스입니다.', 404)
   }
-  return fail('FORBIDDEN_IN_PROFILE', '운영 환경에서는 재수집을 실행할 수 없습니다.', 403)
+  if (mockIngests.some((r) => ingestStatus(r) !== 'READY')) {
+    return fail('INGEST_IN_PROGRESS', '진행 중인 수집이 있습니다. 끝난 뒤 다시 시도해주세요.', 409)
+  }
+  const run = { runId: nextIngestRunId++, sourceKey: req.params.sourceKey, startedAt: Date.now() }
+  mockIngests.push(run)
+  const started: IngestTriggerResponse = { ingestRunId: run.runId }
+  return ok(started, 202, '수집이 시작되었습니다. 인덱스 현황 API에서 진행 상태를 확인하세요.')
 })
 
 // --- users (api-spec 5.3 · 5.4) -----------------------------------------------------------

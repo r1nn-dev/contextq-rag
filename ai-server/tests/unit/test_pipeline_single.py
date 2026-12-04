@@ -11,6 +11,7 @@ from src.domain.retrieval import RetrievedChunk
 from src.ingest.embedder import EmbeddingError
 from src.pipeline.generator import LLMCallError
 from src.pipeline.single import SingleModePipeline, SingleRequest, StreamProgress
+from src.pipeline.symbols import SymbolWarning
 from src.retrieval.errors import IndexNotActiveError
 from src.retrieval.pointers import ActiveIndex
 from src.retrieval.search import RetrievalResult
@@ -224,3 +225,67 @@ async def test_closing_the_event_stream_closes_the_llm_stream() -> None:
     await events.aclose()  # 클라이언트 연결 끊김
 
     assert stream.closed
+
+
+class FakeSymbols:
+    """`SymbolChecker` 대역 — 답변과 확정 run을 기록하고 정해 둔 결과를 돌려준다."""
+
+    def __init__(self, result: list[SymbolWarning] | None, error: Exception | None = None) -> None:
+        self.result = result
+        self.error = error
+        self.calls: list[tuple[str, ActiveIndex]] = []
+
+    def check(self, answer: str, index: ActiveIndex) -> list[SymbolWarning] | None:
+        self.calls.append((answer, index))
+        if self.error:
+            raise self.error
+        return self.result
+
+
+async def run_with_symbols(symbols: FakeSymbols, tokens: Sequence[str]) -> dict[str, Any]:
+    pipeline = SingleModePipeline(
+        FakeSearcher([chunk(1, 0.82)]),
+        FakeGenerator(FakeStream(tokens)),
+        load_rag_config().retrieval,
+        symbols=symbols,
+    )
+    events = [e async for e in pipeline.run(REQUEST, StreamProgress(started=0.0))]
+    validate_stream(events, leg="upstream")
+    return events[-1]
+
+
+async def test_done_carries_symbol_warnings_from_the_requests_run() -> None:
+    symbols = FakeSymbols([SymbolWarning("initialize_agent", ("langchain_v03",))])
+    tokens = ["LangChain v1.x 기준", "\n```python\ninitialize_agent()\n```"]
+
+    done = await run_with_symbols(symbols, tokens)
+
+    assert done["symbolWarnings"] == [{"symbol": "initialize_agent", "foundIn": ["langchain_v03"]}]
+    assert symbols.calls == [("".join(tokens), INDEX)]  # 검색한 run과 같은 run으로 대조
+
+
+async def test_symbol_warnings_omitted_when_unchecked_or_failed() -> None:
+    tokens = ["LangChain v1.x 기준 답변 [1]"]
+
+    unchecked = await run_with_symbols(FakeSymbols(None), tokens)
+    failed = await run_with_symbols(FakeSymbols([], error=RuntimeError("chroma")), tokens)
+    empty = await run_with_symbols(FakeSymbols([]), tokens)
+
+    assert "symbolWarnings" not in unchecked
+    assert "symbolWarnings" not in failed and failed["status"] == "COMPLETED"
+    assert empty["symbolWarnings"] == []
+
+
+async def test_no_symbol_check_for_no_context_answers() -> None:
+    symbols = FakeSymbols([])
+    pipeline = SingleModePipeline(
+        FakeSearcher([chunk(1, 0.05)]),
+        FakeGenerator(FakeStream(["unused"])),
+        load_rag_config().retrieval,
+        symbols=symbols,
+    )
+
+    *_, done = [e async for e in pipeline.run(REQUEST, StreamProgress(started=0.0))]
+
+    assert done["status"] == "NO_CONTEXT" and "symbolWarnings" not in done
+    assert symbols.calls == []

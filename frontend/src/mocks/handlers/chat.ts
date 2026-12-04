@@ -34,7 +34,8 @@ route('POST', '/chat/stream', (req) => {
   // an existing conversation fixes mode and version (INV-10)
   let conv: StoredConversation | null = null
   if (typeof body.conversationId === 'number') {
-    conv = conversations.find((c) => c.conversationId === body.conversationId && c.ownerId === user?.userId) ?? null
+    conv =
+      conversations.find((c) => c.conversationId === body.conversationId && c.ownerId === user?.userId && !c.deleted) ?? null
     if (conv === null) return fail('CONVERSATION_NOT_FOUND', '대화를 찾을 수 없습니다.', 404)
     if (detailOf(conv).status === 'READ_ONLY') {
       return conv.messages.length >= 100
@@ -132,6 +133,13 @@ route('POST', '/chat/stream', (req) => {
       usage: { prompt: 1240, completion: 312 },
       latency: { rewriteMs: 0, embedMs: 80, retrieveMs: 120, ttftMs: 1500, totalMs: 4800 },
       invalidCitations: fixture.sources.length < 3 ? [] : [7],
+      // a question naming AgentExecutor shows the badge (api-spec 3.1 symbolWarnings, design.md §4.2)
+      symbolWarnings: question.includes('AgentExecutor')
+        ? [
+            { symbol: 'AgentExecutor', foundIn: ['langchain_v03'] },
+            { symbol: 'MadeUpRetriever', foundIn: [] },
+          ]
+        : [],
     },
   })
   return sseResponse(frames, req.signal)

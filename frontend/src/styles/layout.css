@@ -133,6 +133,11 @@
   white-space: nowrap;
   color: var(--text-2);
 }
+/* the email opens the account screen (design.md §4.5) */
+a.email:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 
 /* guest hint and footer (design.md §4.2): login and remaining questions in one place */
 .sidebar-hint {

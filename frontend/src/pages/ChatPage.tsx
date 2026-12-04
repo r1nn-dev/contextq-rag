@@ -7,7 +7,8 @@ import { fetchConversation } from '@/api/conversations'
 import { ApiError } from '@/api/http'
 import { AssistantMessage } from '@/components/chat/AssistantMessage'
 import type { CompareSideInfo } from '@/components/chat/CompareResultView'
-import { Composer, SnapshotHintText } from '@/components/chat/Composer'
+import { Composer } from '@/components/chat/Composer'
+import { DeleteConversationDialog } from '@/components/chat/DeleteConversationDialog'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
 import { Icon } from '@/components/common/Icon'
@@ -105,8 +106,8 @@ export function ChatPage(): JSX.Element {
   const [loaded, setLoaded] = useState<ConversationDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [readOnly, setReadOnly] = useState(false)
-  const [continuing, setContinuing] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   // true while the reader is at the bottom; scrolling up to read stops the auto-follow
   const followRef = useRef(true)
@@ -161,7 +162,6 @@ export function ChatPage(): JSX.Element {
     setActiveRank(null)
     setLoaded(null)
     setReadOnly(false)
-    setContinuing(false)
     setPickedMode('SINGLE')
   }, [fresh, reset])
 
@@ -182,7 +182,6 @@ export function ChatPage(): JSX.Element {
         reset({ conversationId: detail.conversationId, turns: turnsFromDetail(detail) })
         setLoaded(detail)
         setReadOnly(detail.status === 'READ_ONLY')
-        setContinuing(false)
         setFocusKey(null)
         setActiveRank(null)
       })
@@ -437,6 +436,19 @@ export function ChatPage(): JSX.Element {
     <span className="tag tag-plain">{isCompare ? '비교 모드' : '단일 모드'}</span>
   )
 
+  // saved conversations of a member can be deleted; not while an answer is streaming (design.md §4.2)
+  const deleteButton = loaded !== null && !isGuest && (
+    <button
+      type="button"
+      className="icon-btn"
+      title="대화 삭제"
+      aria-label="대화 삭제"
+      disabled={busy}
+      onClick={() => setDeleting(true)}
+    >
+      <Icon name="trash" size={15} />
+    </button>
+  )
   const header = (
     <header className="page-header">
       {loaded !== null && <h1 className="conv-heading">{loaded.title}</h1>}
@@ -444,6 +456,7 @@ export function ChatPage(): JSX.Element {
       <span className="spacer" />
       {modeControl}
       {status_}
+      {deleteButton}
     </header>
   )
 
@@ -456,7 +469,8 @@ export function ChatPage(): JSX.Element {
       onSubmit={submit}
       onStop={stop}
       streaming={busy}
-      autoFocus={placement === 'center' || continuing}
+      // a saved conversation opens with the input ready (design.md §4.2 저장된 대화 열기)
+      autoFocus={placement === 'center' || loaded !== null}
       placement={placement}
       snapshot={hint}
     />
@@ -472,22 +486,6 @@ export function ChatPage(): JSX.Element {
         <button type="button" className="btn btn-primary" onClick={startNew}>
           새 대화
         </button>
-      </div>
-    )
-  } else if (loaded !== null && !continuing && !busy) {
-    footer = (
-      <div className="chat-actions">
-        <button type="button" className="btn btn-primary" onClick={() => setContinuing(true)}>
-          이어서 질문하기
-        </button>
-        <button type="button" className="btn btn-outline" onClick={startNew}>
-          새 대화
-        </button>
-        {hint !== null && (
-          <span className="faint chat-actions-hint">
-            <SnapshotHintText hint={hint} />
-          </span>
-        )}
       </div>
     )
   } else {
@@ -552,16 +550,14 @@ export function ChatPage(): JSX.Element {
                     }
                     compare={turn.request.mode === 'COMPARE' ? compareSides(sources, turn) : undefined}
                     canRetry={!readOnly}
+                    sourceLabel={(key) => labelOf(sources, key)}
                     onRetry={() => submit(turn.question)}
                     onCitation={(rank) => {
                       setFocusKey(turn.key)
                       setActiveRank(rank)
                       setDrawerOpen(true)
                     }}
-                    onSuggest={(q) => {
-                      setContinuing(true)
-                      setDraft(q)
-                    }}
+                    onSuggest={setDraft}
                     onFocus={() => setFocusKey(turn.key)}
                   />
                 </div>
@@ -574,6 +570,17 @@ export function ChatPage(): JSX.Element {
       </section>
 
       {limitCode !== null && <GuestLimitModal code={limitCode} onClose={() => setLimitCode(null)} />}
+      {deleting && loaded !== null && (
+        <DeleteConversationDialog
+          conversationId={loaded.conversationId}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => {
+            setDeleting(false)
+            conversationList.refresh()
+            navigate('/chat', { state: { fresh: Date.now() } })
+          }}
+        />
+      )}
 
       {showPanel && narrow && drawerOpen && <div className="drawer-backdrop" onClick={closeDrawer} aria-hidden="true" />}
       {showPanel && (!narrow || drawerOpen) && (

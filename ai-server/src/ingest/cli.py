@@ -7,8 +7,9 @@
     uv run python -m src.ingest.cli snapshot --run 12 [--out data/snapshots]
     uv run python -m src.ingest.cli restore --snapshot data/snapshots/snapshot-….tar.gz [--activate]
 
-수집·임베딩 명령(`ingest`)은 prod 프로필이거나 `INGEST_ENABLED`가 꺼져 있으면 등록하지 않는다
-(정책서 §4.5 운영 수집 금지, INV-17). 활성화·롤백은 모든 프로필에서 쓸 수 있다.
+수집·임베딩 명령(`ingest`)은 local·staging 프로필이면서 `INGEST_ENABLED`가 켜져 있을
+때만 쓴다(정책서 §9.1 프로필별 기능 매트릭스, §4.5 운영 수집 금지, INV-17).
+활성화·롤백은 모든 프로필에서 쓸 수 있다.
 `smoke`는 ACTIVE run에 스모크 질문만 다시 돌리고 인덱스 상태는 바꾸지 않는다(정책서 §4.4).
 `snapshot`은 run 하나를 스냅샷 파일로 내보낸다(정책서 §4.5). DB는 읽기만 한다.
 `restore`는 스냅샷을 같은 run id로 복원·검증하고, `--activate`면 이어서 활성화한다(모든 프로필).
@@ -24,7 +25,6 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.config.ingest_config import load_embedding_config, load_smoke_config
-from src.config.rag_config import load_rag_config
 from src.config.settings import Settings
 from src.ingest.activation import (
     ActivationError,
@@ -35,13 +35,13 @@ from src.ingest.activation import (
 )
 from src.ingest.collect import is_commit_sha
 from src.ingest.embedder import OpenAIEmbeddingClient
-from src.ingest.permalinks import PermalinkChecker
-from src.ingest.pipeline import (
-    IngestDependencies,
-    IngestFailedError,
-    IngestOptions,
-    run_ingest,
+from src.ingest.factory import (
+    ingest_api_allowed,
+    ingest_dependencies,
+    ingest_options,
+    service_tau,
 )
+from src.ingest.pipeline import IngestFailedError, run_ingest
 from src.ingest.reload import notify_reload
 from src.ingest.runs import InvalidTransitionError, SourceNotFoundError
 from src.ingest.smoke import format_outcome, run_smoke
@@ -59,7 +59,11 @@ INGEST_COMMANDS = ("ingest",)
 
 
 def ingest_allowed(settings: Settings) -> bool:
-    return settings.app_profile != "prod" and settings.ingest_enabled
+    """수집 명령 허용 — 관리자 재수집 API와 같은 기준(정책서 §9.1).
+
+    local·staging 프로필이면서 `INGEST_ENABLED`가 켜져 있어야 한다. loadtest·prod는 거부한다.
+    """
+    return ingest_api_allowed(settings)
 
 
 def _commit_sha(value: str) -> str:
@@ -126,7 +130,7 @@ def _restore(
         store=store,
         embedder_factory=lambda: OpenAIEmbeddingClient(settings.openai_api_key, embedding),
         smoke=load_smoke_config(),
-        smoke_tau=lambda key: _tau(settings, key),
+        smoke_tau=lambda key: service_tau(settings, key),
         embedding_model=embedding.model,
         embedding_dim=embedding.dimensions,
     )
@@ -146,32 +150,17 @@ def _ingest(
     session_factory: sessionmaker[Session],
     store: VectorStore,
 ) -> None:
-    options = IngestOptions(
-        data_dir=settings.ingest_data_dir,
-        accept_drift=args.accept_drift,
-        strategy=args.strategy,
-        commit=args.commit,
+    options = ingest_options(
+        settings, accept_drift=args.accept_drift, strategy=args.strategy, commit=args.commit
     )
-    embedding = load_embedding_config()
-    deps = IngestDependencies(
-        embedder_factory=lambda: OpenAIEmbeddingClient(settings.openai_api_key, embedding),
-        store=store,
-        price_per_1m_tokens_usd=embedding.price_per_1m_tokens_usd,
-        permalink_checker=PermalinkChecker.create(settings.github_token),
-        smoke=load_smoke_config(),
-        smoke_tau=lambda key: _tau(settings, key),
+    summary = run_ingest(
+        session_factory, args.source, options, ingest_dependencies(settings, store)
     )
-    summary = run_ingest(session_factory, args.source, options, deps)
     print(
         f"run {summary.run_id} ({args.source}): {summary.status} — "
         f"문서 {summary.documents}, 섹션 {summary.sections}, 청크 {summary.chunks}, "
         f"누락 스니펫 {summary.missing_snippets}"
     )
-
-
-def _tau(settings: Settings, source_key: str) -> float:
-    """서비스와 같은 τ — `configs/rag.yaml` + `TAU_{SOURCE_KEY}` 덮어쓰기."""
-    return load_rag_config().retrieval.tau(source_key, settings.tau_overrides())
 
 
 def _smoke(
@@ -189,7 +178,7 @@ def _smoke(
             store,
             lambda: OpenAIEmbeddingClient(settings.openai_api_key, embedding),
             smoke,
-            lambda key: _tau(settings, key),
+            lambda key: service_tau(settings, key),
             sources,
         )
     for outcome in outcomes:

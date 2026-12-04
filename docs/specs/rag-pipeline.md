@@ -1,6 +1,6 @@
 # RAG 파이프라인 설계
 
-> **최종 수정**: 2026-11-30
+> **최종 수정**: 2026-12-05
 
 ---
 
@@ -281,6 +281,33 @@ yield SseEvent(event="done", data={"status": "COMPLETED", "finishReason": "stop"
 - OpenAI SDK의 `response.close()` 호출로 HTTP 연결 해제
 - 로그에 `stream_aborted` 기록 (토큰 과금 최소화 목적)
 
+### 3.7 답변 심볼 검증 (SINGLE 모드 전용, 기획서 RAG-12)
+
+정책서 §5.5 "답변 심볼 검증"의 구현 규칙이다. 결과 필드는 API 명세 §3.1 `done.symbolWarnings`.
+
+**심볼 사전** (`pipeline/symbols.py`)
+
+| 항목 | 규칙 |
+| --- | --- |
+| 원천 | 소스의 ACTIVE run 컬렉션 청크 본문 전체 |
+| 추출 | 코드 블록(```` ``` ````)과 인라인 코드(`` ` ``)만 읽는다. 산문은 보지 않는다. 식별자와 점으로 이은 이름, 그 각 부분(`a.b.c` → `a.b.c`·`a`·`b`·`c`)을 넣는다. 답변 코드 검사(`version_check.code_text`·`identifiers`)와 같은 규칙이다 |
+| 생성 시점 | 처음 쓸 때 컬렉션을 한 번 훑어 메모리에 만든다. 수집 때 파일로 남기지 않으므로 스냅샷 형식(정책서 §4.5)은 그대로다 |
+| 캐시 | (소스, run id) 단위. 같은 run이면 내용이 같다. 활성 run이 바뀌면 새 run 사전을 만들고 지난 run 사전은 버린다 |
+| 없음 | 포인터·컬렉션이 없거나 읽기 실패면 사전 없음(None) — 그 소스는 검사하지 않는다. 실패는 캐시하지 않는다 |
+| 규모 | 로컬 run 6(v0.3, 청크 2,128개) 6,790개·0.47초, run 10(v1.x, 1,364개) 5,363개·0.28초 |
+
+**답변 대조** (`SymbolChecker`, 단일 모드 종결 시)
+
+| 항목 | 규칙 |
+| --- | --- |
+| 대상 답변 | `status`가 COMPLETED·PARTIAL(생성 종료 사유)인 단일 모드 답변. NO_CONTEXT·오류·비교 모드는 검사하지 않는다 |
+| 기준 사전 | 선택 소스는 요청이 검색한 run(`ActiveIndex`)의 사전, 다른 소스는 현재 ACTIVE run 사전 |
+| 경고 ① import | `from langchain… import a, b as c`의 원래 이름(`a`·`b`)이 선택 사전에 없으면 경고 |
+| 경고 ② 다른 버전 API | 그 밖의 API형 이름(밑줄 또는 대문자 포함, 3자 이상)이 선택 사전에는 없고 다른 소스 사전에 있으면 경고. 답변 코드가 직접 정의한 이름(`x = …`·`def`·`class`·`for x in`)은 제외 |
+| 결과 | 답변에 처음 나온 순서, 최대 10개. `foundIn`은 그 이름이 있는 다른 소스 키(카탈로그 순서) |
+| 생략 | 선택 소스 사전이 없거나 검사 중 오류면 `symbolWarnings`를 넣지 않는다. 답변 종결은 막지 않는다 |
+| 실행 | 첫 사전 구축이 컬렉션을 훑으므로 `asyncio.to_thread`로 이벤트 루프 밖에서 한다 |
+
 ---
 
 ## 4. NO_CONTEXT 응답 형식
@@ -415,6 +442,10 @@ yield SseEvent(event="error", data={
 | `llm_stream_done` | `request_id`, `completion_tokens`, `ttft_ms` |
 | `stream_aborted` | `request_id`, `reason` |
 | `compare_structured_done` | `request_id`, `latency_ms`, `attempts`, `invalid_citations`, `changes_dropped` |
+| `symbol_dictionary_built` | `source_key`, `run_id`, `symbols`, `build_ms` |
+| `symbol_dictionary_unavailable` | `source_key`, `run_id`(있으면), `reason` |
+| `answer_symbol_check` | `request_id`, `ingest_run_id`, `warnings`(심볼 이름 목록) |
+| `answer_symbol_check_failed` | `request_id` (예외 정보 포함) |
 
 ---
 
@@ -440,6 +471,8 @@ yield SseEvent(event="error", data={
 | v0.7 | §1 관련 문서 경로 정정, §2.1 진입점을 backend → `POST /internal/v1/chat/stream`으로, 4단계 Source Adapter → 컨텍스트 선택(§3.4, ADR-006), §3.2 임베딩 실패는 `error` 이벤트 |
 | v0.8 | §3.5 현재 프롬프트 `single_v2`(#108) — 규칙 ⑤(근거 부족 시 sentinel만)가 ③(첫 줄 기준 버전)보다 우선 |
 | v0.9 | §2.2 비교 모드 흐름을 실제 처리 순서로 정정(진입 경로 `/internal/v1/chat/stream`, 재작성 1회, 측별 τ 판정, 통과한 측 출처만), §5 처리 순서·후처리·오류 처리 확정, §6 프롬프트 파일명 `compare_v{n}.j2`·설정 키, P-2 결정 (R-8-1) |
+| v0.10 | §3.7 답변 심볼 검증 — 버전별 심볼 사전(R-18-1), §7 사전 로그 |
+| v0.11 | §3.7 답변 대조 규칙·`done.symbolWarnings`(R-18-2), §7 대조 로그 |
 
 ---
 

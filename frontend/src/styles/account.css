@@ -1,0 +1,65 @@
+/* Account screen (design.md §4.5) */
+.account {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.account-body {
+  padding: 24px;
+  overflow-y: auto;
+}
+.account-card {
+  max-width: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+}
+.account-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.account-row:first-child {
+  border-top: none;
+}
+.account-row dt {
+  color: var(--text-2);
+}
+.account-row dd {
+  margin: 0;
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-usage-count {
+  font-weight: 600;
+}
+.account-usage meter {
+  display: block;
+  width: 100%;
+  margin: 8px 0 6px;
+}
+.account-usage.at-limit .account-usage-count {
+  color: var(--warn);
+}
+.account-usage-note {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.6;
+}
+.account-usage meter {
+  height: 6px;
+}
+.account-usage.at-limit meter::-webkit-meter-optimum-value,
+.account-usage.at-limit meter::-webkit-meter-suboptimum-value,
+.account-usage.at-limit meter::-webkit-meter-even-less-good-value {
+  background: var(--warn);
+}
+.account-usage.at-limit meter::-moz-meter-bar {
+  background: var(--warn);
+}

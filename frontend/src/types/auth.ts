@@ -17,11 +17,21 @@ export interface SignupResponse {
   userId: number
 }
 
+/** Today's question usage (api-spec 1.5 `usage`, policy §8.1). */
+export interface DailyUsage {
+  dailyLimit: number
+  /** today's question cost; a compare question counts 2 */
+  usedToday: number
+  /** next KST midnight, ISO 8601 UTC */
+  resetsAt: string
+}
+
 export interface Me {
   userId: number
   email: string
   role: Role
   createdAt: string
+  usage: DailyUsage
 }
 
 /** Account rules (policy §1.1). Returns field → reason; empty when valid. */

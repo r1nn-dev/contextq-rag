@@ -1,12 +1,17 @@
 // Index status dashboard (docs/ui/screenshots/16, api-spec 5.1 · 5.2).
 
 import { useCallback, useEffect, useState } from 'react'
-import { fetchIndexStatus } from '@/api/admin'
+import { fetchIndexStatus, triggerIngest } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { ForbiddenView } from '@/components/admin/AdminLayout'
+import { IngestConfirmDialog } from '@/components/admin/IngestConfirmDialog'
 import { useSources, versionTone } from '@/hooks/useSources'
 import type { AdminSourceStatus, IndexStatusResponse, IngestRunStatus } from '@/types/admin'
 import { formatDateTime, formatNumber } from '@/utils/format'
+import { anyInProgress, ingestErrorMessage, isInProgress, STAGE_LABEL } from '@/utils/ingest'
+
+/** while a run is collecting the dashboard reloads itself (design.md §4.6 진행 표시) */
+const POLL_MS = 5000
 
 const RUN_BADGE: Partial<Record<IngestRunStatus, { label: string; className: string }>> = {
   ACTIVE: { label: '정상', className: 'tag tag-ok' },
@@ -17,15 +22,24 @@ const RUN_BADGE: Partial<Record<IngestRunStatus, { label: string; className: str
 }
 
 function runBadge(status: IngestRunStatus): JSX.Element {
+  if (isInProgress(status)) {
+    return <span className="tag tag-plain">{STAGE_LABEL[status] ?? status}</span>
+  }
   const badge = RUN_BADGE[status] ?? { label: status, className: 'tag tag-plain' }
   return <span className={badge.className}>{badge.label}</span>
+}
+
+interface IngestControl {
+  /** another run is in progress somewhere: ai-server runs one ingest at a time */
+  blocked: boolean
+  onStart: (source: AdminSourceStatus) => void
 }
 
 function versionOf(source: AdminSourceStatus, catalog: ReturnType<typeof useSources>['sources']): string {
   return catalog.find((s) => s.sourceKey === source.sourceKey)?.versionLabel ?? source.displayName
 }
 
-function SourceCard({ source }: { source: AdminSourceStatus }): JSX.Element {
+function SourceCard({ source, ingest }: { source: AdminSourceStatus; ingest: IngestControl | null }): JSX.Element {
   const { sources } = useSources()
   const run = source.activeRun
   const tone = versionTone(sources, source.sourceKey)
@@ -39,6 +53,17 @@ function SourceCard({ source }: { source: AdminSourceStatus }): JSX.Element {
         {!source.enabled && <span className="tag tag-muted">비활성</span>}
         <span className="spacer" />
         <span className="faint">{source.displayName}</span>
+        {ingest !== null && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={ingest.blocked}
+            title={ingest.blocked ? '진행 중인 수집이 끝난 뒤 시작할 수 있습니다.' : undefined}
+            onClick={() => ingest.onStart(source)}
+          >
+            재수집
+          </button>
+        )}
       </div>
       {run === null ? (
         <p className="muted">서비스 중인 인덱스가 없습니다(INDEX_NOT_ACTIVE).</p>
@@ -89,6 +114,11 @@ function SourceCard({ source }: { source: AdminSourceStatus }): JSX.Element {
             <span className="mono faint">#{r.ingestRunId}</span>
             {runBadge(r.status)}
             {r.failureStage !== undefined && <span className="faint">실패 단계: {r.failureStage}</span>}
+            {r.status === 'READY' && (
+              <span className="faint activate-hint">
+                <code>make activate-index RUN={r.ingestRunId}</code>로 활성화합니다.
+              </span>
+            )}
             <span className="spacer" />
             <span className="faint">{r.startedAt !== null ? formatDateTime(r.startedAt) : '—'}</span>
           </div>
@@ -161,6 +191,10 @@ export function AdminIndexPage(): JSX.Element {
   const [checkedAt, setCheckedAt] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<ApiError | null>(null)
+  const [ingestTarget, setIngestTarget] = useState<AdminSourceStatus | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [ingestNotice, setIngestNotice] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
+  const { sources: catalog } = useSources()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -178,6 +212,33 @@ export function AdminIndexPage(): JSX.Element {
   useEffect(() => {
     void load()
   }, [load])
+
+  const running = data !== null && anyInProgress(data.sources)
+  // reload only while something is collecting; a finished dashboard stays quiet (design.md §4.6)
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => void load(), POLL_MS)
+    return () => clearInterval(timer)
+  }, [running, load])
+
+  const startIngest = (acceptDrift: boolean): void => {
+    if (ingestTarget === null) return
+    setStarting(true)
+    setIngestNotice(null)
+    triggerIngest(ingestTarget.sourceKey, acceptDrift)
+      .then((started) => {
+        setIngestNotice({ kind: 'info', text: `run #${started.ingestRunId} 수집을 시작했습니다. 진행 상태는 아래 최근 수집 이력에 보입니다.` })
+        setIngestTarget(null)
+        void load()
+      })
+      .catch((err: unknown) => {
+        setIngestNotice({ kind: 'error', text: ingestErrorMessage(err) })
+        setIngestTarget(null)
+      })
+      .finally(() => setStarting(false))
+  }
+  const ingest: IngestControl | null =
+    data?.ingestEnabled === true ? { blocked: running, onStart: (source) => setIngestTarget(source) } : null
 
   if (error?.code === 'FORBIDDEN') return <ForbiddenView />
 
@@ -198,6 +259,11 @@ export function AdminIndexPage(): JSX.Element {
             {error.message}
           </div>
         )}
+        {ingestNotice !== null && (
+          <div className={ingestNotice.kind === 'info' ? 'form-alert info' : 'form-alert'} role="alert">
+            {ingestNotice.text}
+          </div>
+        )}
         {loading && data === null && (
           <div className="center-fill">
             <span className="spinner" />
@@ -208,24 +274,33 @@ export function AdminIndexPage(): JSX.Element {
           <>
             <div className="admin-grid">
               {data.sources.map((s) => (
-                <SourceCard key={s.sourceKey} source={s} />
+                <SourceCard key={s.sourceKey} source={s} ingest={ingest} />
               ))}
             </div>
 
-            {/* the ingest trigger API is P2 and not built yet (api-spec 5.2, QA round 1 note 3);
-                re-indexing runs from the server command instead of a button that would 404 */}
-            <section className="admin-card">
-              <h2>재인덱싱</h2>
-              <p className="muted">
-                재인덱싱은 화면에서 실행하지 않습니다. 로컬·스테이징 서버에서 <code>make ingest SOURCE=…</code>로 새
-                인덱스를 만들고, 검증이 끝나면 <code>make activate-index RUN=…</code>로 활성화합니다.
-              </p>
-            </section>
+            {/* outside local·staging the trigger is blocked, so the screen keeps the server command note */}
+            {!data.ingestEnabled && (
+              <section className="admin-card">
+                <h2>재인덱싱</h2>
+                <p className="muted">
+                  이 환경에서는 화면에서 재수집하지 않습니다. 로컬·스테이징 서버에서 <code>make ingest SOURCE=…</code>로 새
+                  인덱스를 만들고, 검증이 끝나면 <code>make activate-index RUN=…</code>로 활성화합니다.
+                </p>
+              </section>
+            )}
 
             <UsageSummary usage={data.usageSummary} />
           </>
         )}
       </div>
+      {ingestTarget !== null && (
+        <IngestConfirmDialog
+          versionLabel={versionOf(ingestTarget, catalog)}
+          pending={starting}
+          onConfirm={startIngest}
+          onClose={() => setIngestTarget(null)}
+        />
+      )}
     </div>
   )
 }

@@ -105,8 +105,9 @@ def test_ingest_run_accepts_explicit_id_for_snapshot_restore(migrated: Engine) -
     with migrated.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO ai.ingest_runs (id, source_key, status, accept_drift, created_at,"
-                " updated_at) VALUES (42, 'langchain_v03', 'RESTORING', false, now(), now())"
+                "INSERT INTO ai.ingest_runs (id, source_key, status, accept_drift, triggered_by,"
+                " created_at, updated_at)"
+                " VALUES (42, 'langchain_v03', 'RESTORING', false, 'CLI', now(), now())"
             )
         )
         assert conn.execute(text("SELECT id FROM ai.ingest_runs")).scalar_one() == 42
@@ -120,3 +121,20 @@ def test_index_pointer_requires_existing_run(migrated: Engine) -> None:
                 " VALUES ('langchain_v03', 999, now(), now())"
             )
         )
+
+
+def test_triggered_by_backfills_existing_runs_as_cli(migrated: Engine) -> None:
+    alembic_run(migrated, "downgrade", "0002")
+    with migrated.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO ai.ingest_runs (source_key, status, accept_drift, created_at,"
+                " updated_at) VALUES ('langchain_v03', 'FAILED', false, now(), now())"
+            )
+        )
+    alembic_run(migrated, "upgrade", "head")
+
+    with migrated.connect() as conn:
+        assert conn.execute(text("SELECT triggered_by FROM ai.ingest_runs")).scalars().all() == [
+            "CLI"
+        ]
