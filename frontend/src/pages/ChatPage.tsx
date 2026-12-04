@@ -7,7 +7,7 @@ import { fetchConversation } from '@/api/conversations'
 import { ApiError } from '@/api/http'
 import { AssistantMessage } from '@/components/chat/AssistantMessage'
 import type { CompareSideInfo } from '@/components/chat/CompareResultView'
-import { Composer, SnapshotHintText } from '@/components/chat/Composer'
+import { Composer } from '@/components/chat/Composer'
 import { GuestLimitModal } from '@/components/chat/GuestLimitModal'
 import { SourcePanel, type PanelSource } from '@/components/chat/SourcePanel'
 import { Icon } from '@/components/common/Icon'
@@ -106,7 +106,6 @@ export function ChatPage(): JSX.Element {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [readOnly, setReadOnly] = useState(false)
-  const [continuing, setContinuing] = useState(false)
   const listRef = useRef<HTMLDivElement>(null)
   // true while the reader is at the bottom; scrolling up to read stops the auto-follow
   const followRef = useRef(true)
@@ -161,7 +160,6 @@ export function ChatPage(): JSX.Element {
     setActiveRank(null)
     setLoaded(null)
     setReadOnly(false)
-    setContinuing(false)
     setPickedMode('SINGLE')
   }, [fresh, reset])
 
@@ -182,7 +180,6 @@ export function ChatPage(): JSX.Element {
         reset({ conversationId: detail.conversationId, turns: turnsFromDetail(detail) })
         setLoaded(detail)
         setReadOnly(detail.status === 'READ_ONLY')
-        setContinuing(false)
         setFocusKey(null)
         setActiveRank(null)
       })
@@ -456,7 +453,8 @@ export function ChatPage(): JSX.Element {
       onSubmit={submit}
       onStop={stop}
       streaming={busy}
-      autoFocus={placement === 'center' || continuing}
+      // a saved conversation opens with the input ready (design.md §4.2 저장된 대화 열기)
+      autoFocus={placement === 'center' || loaded !== null}
       placement={placement}
       snapshot={hint}
     />
@@ -472,22 +470,6 @@ export function ChatPage(): JSX.Element {
         <button type="button" className="btn btn-primary" onClick={startNew}>
           새 대화
         </button>
-      </div>
-    )
-  } else if (loaded !== null && !continuing && !busy) {
-    footer = (
-      <div className="chat-actions">
-        <button type="button" className="btn btn-primary" onClick={() => setContinuing(true)}>
-          이어서 질문하기
-        </button>
-        <button type="button" className="btn btn-outline" onClick={startNew}>
-          새 대화
-        </button>
-        {hint !== null && (
-          <span className="faint chat-actions-hint">
-            <SnapshotHintText hint={hint} />
-          </span>
-        )}
       </div>
     )
   } else {
@@ -558,10 +540,7 @@ export function ChatPage(): JSX.Element {
                       setActiveRank(rank)
                       setDrawerOpen(true)
                     }}
-                    onSuggest={(q) => {
-                      setContinuing(true)
-                      setDraft(q)
-                    }}
+                    onSuggest={setDraft}
                     onFocus={() => setFocusKey(turn.key)}
                   />
                 </div>
