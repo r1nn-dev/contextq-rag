@@ -1,6 +1,6 @@
 # 데이터베이스 스키마 설계
 
-> 최종 수정일: 2026-11-18
+> 최종 수정일: 2026-12-04
 
 ---
 
@@ -514,7 +514,7 @@
 
 | From | To | 트리거 | 부수 효과 |
 | --- | --- | --- | --- |
-| — | PENDING | make ingest SOURCE=... | run id 발급, 파라미터 기록 |
+| — | PENDING | make ingest SOURCE=... 또는 관리자 재수집(ai-server 내부 수집 실행 API) | ai-server가 run id 발급, 파라미터 기록 (ADR-005 개정) |
 | PENDING | COLLECTING | 수집 시작 | sparse checkout, commit_sha 기록 |
 | COLLECTING | PROCESSING | 체크아웃 완료 | 전처리·섹션 분리·청킹, missing_snippets 기록 |
 | PROCESSING | EMBEDDING | 청크 생성 완료 | 임베딩 API 호출, 토큰·비용 기록 |
