@@ -1,6 +1,6 @@
 # RAG 평가 지표 및 방법론
 
-> **최종 수정**: 2026-11-30
+> **최종 수정**: 2026-12-05
 
 ---
 
@@ -134,6 +134,20 @@ EvidenceScore(condition) = mean(label_evidence_quality)   # 0=없음 / 1=부분 
 
 ---
 
+### 2.3a 답변 심볼 검증 메트릭 (E4)
+
+답변 단위 이진 판정. 정답 `label_version_error`는 E3 Claude 채점, 경고 `flag`는 `symbolWarnings` 1개 이상(기준선은 금지 목록 `forbidden` 1개 이상).
+
+```
+Recall(E4)     = |{a : flag(a)=1 ∧ label(a)=1}| / |{a : label(a)=1}|
+FalseAlarm(E4) = |{a : flag(a)=1 ∧ label(a)=0}| / |{a : label(a)=0}|
+Precision(E4)  = |{a : flag(a)=1 ∧ label(a)=1}| / |{a : flag(a)=1}|
+```
+
+- 대상 `a`: E3 1회차 160답변(조건별 40). 분모가 0이면 `null`로 기록한다.
+
+---
+
 ### 2.4 성능 메트릭 (E5·E6)
 
 #### TTFT (Time to First Token, E5)
@@ -252,6 +266,27 @@ EmbeddingLatency = t_embed_done - t_embed_start
 }
 ```
 
+### 3.3a E4 — 답변 심볼 검증
+
+파일: `eval/results/E4/e4_results.jsonl` (답변 1줄)
+
+```json
+{
+  "experiment_id": "e4",
+  "condition": "L1",
+  "question_id": "SHR-001",
+  "version": "v1.x",
+  "run": 1,
+  "label_version_error": 1,
+  "flag": true,
+  "symbol_warnings": [{"symbol": "initialize_agent", "foundIn": []}],
+  "baseline_flag": true,
+  "baseline_forbidden": ["initialize_agent"]
+}
+```
+
+집계: `eval/results/E4/e4_summary.json` — 조건별·전체 Recall·FalseAlarm·Precision(검증기·기준선), 2회차 경고 수.
+
 ### 3.4 E5 — TTFT 성능
 
 파일: `eval/results/E5/e5_ttft.jsonl`
@@ -325,6 +360,8 @@ E1·E2는 평가 러너가 행 단위 결과와 요약을 함께 만든다(`make
 | E2 | MRR@5 (채택 전략) | ≥ 0.60 |
 | E3 | VER (L1·R1 대비 L0) | L0 VER ≥ L1·R1 (격리 효과 입증) |
 | E3 | Cohen's κ | ≥ 0.61 |
+| E4 | Recall (전체) | 금지 목록 기준선보다 높음 |
+| E4 | FalseAlarm (전체) | ≤ 0.10 |
 | E5 | TTFT p50 / p95 | ≤ 3,000ms / ≤ 5,000ms |
 | E5 | RetrieverLatency p95 | ≤ 500ms |
 | E6 | 에러율 | ≤ 1% |
@@ -368,6 +405,7 @@ E1·E2는 평가 러너가 행 단위 결과와 요약을 함께 만든다(`make
 | v0.2 | Precision@K / 버전 혼입률 수식의 `c.version` → `c.source_key` 통일; E1 결과 JSONL의 `chunks_returned.version` → `source_key` |
 | v0.3 | Hit@K gold 판정을 `{file_path, heading_path}` 쌍 + 하위 섹션 포함으로 확정 (질문셋 v1 형식 확정) |
 | v0.4 | 결과 경로를 `eval/results/{E1,E2,…}/`로 통일, E1·E2 집계를 평가 러너(`make eval`) 요약 CSV로 변경, 러너 출력 필드 노트 |
+| v0.5 | E4 답변 심볼 검증 메트릭(§2.3a)·결과 형식(§3.3a)·합격 기준(§5.1) |
 | v0.5 | §2.2a 질문 일반화 검증 질문셋(Q-gen)과 결정 규칙 위치 추가 |
 
 ---
