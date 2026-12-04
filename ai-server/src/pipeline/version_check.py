@@ -47,7 +47,8 @@ def code_text(answer: str) -> str:
     return "\n".join([*blocks, *_INLINE.findall(prose)])
 
 
-def _identifiers(code: str) -> set[str]:
+def identifiers(code: str) -> set[str]:
+    """식별자와 점으로 이은 이름의 각 부분 (`a.b.c` → `a.b.c`·`a`·`b`·`c`)."""
     names: set[str] = set()
     for match in _IDENT.findall(code):
         for part in [match, *match.split(".")]:
@@ -70,7 +71,7 @@ def check_answer(
     if not code.strip():
         return VersionCheck((), ())
     context = "\n".join(c["content"] for c in chunks)
-    names = _identifiers(code)
+    names = identifiers(code)
     found = [f for f in rules.get(source_key, ()) if (f in names or f in code) and f not in context]
     ungrounded = sorted(n for n in names if "." not in n and _api_like(n) and n not in context)
     return VersionCheck(tuple(found), tuple(ungrounded))
