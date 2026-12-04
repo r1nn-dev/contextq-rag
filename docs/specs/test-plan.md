@@ -9,10 +9,10 @@
 | 원칙 | 내용 |
 | --- | --- |
 | 단위 테스트 우선 | DocumentChunker 전처리 규칙·버전 격리 검색·인용 검증·NO_CONTEXT 임계값 판정은 **단위 테스트를 먼저 작성**한다 |
-| 설명 가능성 | AI가 생성한 코드도 테스트가 통과해야 한다. PR마다 테스트 커버리지를 포함한다 |
-| 격리 | 외부 API(OpenAI) 호출은 `ai-server/tests/`의 테스트 대역(`FakeEmbedder`·`FakeGenerator`·`FakeCompletions` 등)으로 격리한다. Spring Boot↔FastAPI 통신은 WireMock으로 대체한다 |
+| 설명 가능성 | AI가 생성한 코드도 테스트가 통과해야 한다. PR마다 바뀐 동작의 테스트를 함께 둔다 |
+| 격리 | 외부 API(OpenAI) 호출은 `ai-server/tests/`의 테스트 대역(`FakeEmbedder`·`FakeGenerator`·`FakeCompletions` 등)으로 격리한다. 실제 API를 부르는 테스트는 `llm`·`eval` 표시로 CI에서 뺀다. backend 테스트는 ai-server를 `AiServerStub`(`support/AiServerStub.java`, reactor-netty 로컬 서버)으로, PostgreSQL을 Testcontainers로 대체한다 |
 | 재현성 | 확률적 동작이 있는 테스트는 시드를 고정하거나 결정적 경로만 검증한다 |
-| 실패 기록 | 실패한 테스트도 PR에서 `skip` 처리하지 않고 해결한 뒤 병합한다 |
+| 실패 기록 | 실패한 테스트도 PR에서 `skip` 처리하지 않고 해결한 뒤 병합한다. 실행 환경이 없어 건너뛰는 테스트(`llm`·`eval` 표시, `TEST_DATABASE_URL`이 없을 때의 `ai-server/tests/integration/`)만 예외다 |
 
 ---
 
@@ -176,8 +176,8 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 
 ## 3. 통합 테스트 (8.2-x)
 
-> Spring Boot ↔ FastAPI ai-server ↔ Chroma가 연결된 상태를 Docker Compose로 검증한다.
-> 외부 LLM(OpenAI)은 WireMock으로 대체한다.
+> 자동 테스트는 서비스 경계를 대역으로 검증한다: backend는 Testcontainers PostgreSQL + `AiServerStub`, ai-server는 FastAPI 테스트 클라이언트 + 테스트 대역(Chroma는 임시 디렉터리). 두 서버 사이 SSE는 양쪽 계약 테스트가 같은 `contracts/sse-events.schema.json`을 읽어 맞춘다.
+> 세 서비스를 함께 띄운 흐름(nginx·backend·ai-server·PostgreSQL, 실제 OpenAI)은 자동화하지 않았다. 로컬 전체 스택(`make up`)에서 QA 회차로 확인했고, 결과는 `eval/qa/round1.md`~`round5.md`(체크리스트 `eval/qa/checklist.md`)에 있다. 각 항목의 **QA**는 그 확인 항목이다.
 
 ### 8.2-1: Spring Boot → FastAPI 타임아웃 처리
 
@@ -186,6 +186,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | ai-server 연결·응답이 늦을 때 backend가 정해진 오류 코드로 끝내는지 확인 |
 | **관련** | `api-spec.md` §3.1(스트림 전 에러·스트림 후 `error` 이벤트 표)·부록 A, `policy.md` §2.1 |
 | **자동 테스트** | `infra/aiserver/AiServerChatClientTest`(`slowHeadersTimeOut`·`refusedConnectionIsUnavailable`), `chat/controller/ChatStreamControllerTest`(`firstEventTimeoutFailsWithUpstreamTimeout`·`idleTimeoutAfterTokensIsPartial`), `chat/controller/CompareStreamControllerTest`(`silentUpstreamAfterMetaEndsAsUpstreamTimeout`) |
+| **QA** | QA-SV-09 (ai-server 중지 상태 질문 → 503 `AI_UNAVAILABLE`, 게스트 환불). 시간 초과 경로는 자동 테스트로만 확인 |
 
 **합격 조건**
 
@@ -203,6 +204,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | ai-server가 스트림 전 오류를 줄 때 backend가 계약된 코드만 전달하고 내부 정보를 숨기는지 확인 |
 | **관련** | `api-spec.md` §0.4(`INTERNAL_ERROR`·`INTERNAL_UNAUTHORIZED`)·§3.1 스트림 전 에러 |
 | **자동 테스트** | `infra/aiserver/AiServerChatClientTest`(`preStreamErrorKeepsAiServerCode`·`nonJsonErrorHasNoCode`), `chat/controller/ChatStreamControllerTest`(`preStreamRejectionIsJsonAndStoredAsFailed`·`internalErrorBeforeMetaBecomesAiUnavailable`), `common/error/GlobalExceptionHandlerTest`(`unexpectedErrorHidesInternals`) |
+| **QA** | — (자동 테스트로 확인) |
 
 **합격 조건**
 
@@ -221,6 +223,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 단일 모드 SSE 스트리밍 도중 클라이언트가 연결을 끊을 때 취소가 LLM 스트림까지 전파되는지 확인 |
 | **관련** | `api-spec.md` §3.1, ADR-003 (SSE), `policy.md` §2.3, `rag-pipeline.md` §3.6 |
 | **자동 테스트** | backend `chat/service/RelayCancelTest`, `chat/service/CompareDetachTest`; ai-server `test_api_stream_cancel.py`, `test_pipeline_single.py`(`test_closing_the_event_stream_closes_the_llm_stream`) |
+| **QA** | QA-CHAT-11 (첫 token 뒤 연결 끊기 → `PARTIAL(CLIENT_ABORTED)`), QA-SV-12 |
 
 **시나리오**
 
@@ -240,6 +243,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 요청한 source_key의 ACTIVE 컬렉션이 Chroma에 없을 때 적절한 에러가 반환되는지 확인 |
 | **관련** | `interfaces.md` `IndexNotActiveError`, `api-spec.md` §3.1·§6.1 |
 | **자동 테스트** | ai-server `test_retrieval_search.py`(`test_missing_collection_is_index_not_active`), `test_retrieval_pointers.py`; backend `infra/aiserver/AiServerChatClientTest`(`preStreamErrorKeepsAiServerCode`) |
+| **QA** | — (자동 테스트로 확인) |
 
 **시나리오**: `langchain_v03` ACTIVE 포인터가 가리키는 컬렉션 없이 `sourceKey=langchain_v03` 요청
 
@@ -252,6 +256,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 운영 중 활성 run 교체 시 진행 중인 쿼리가 에러 없이 완료되는지 확인 |
 | **관련** | ADR-004 (run 컬렉션·활성 포인터), ADR-005 (오프라인 빌드·스냅샷), `policy.md` §2.1·§4.5·§11 |
 | **자동 테스트** | ai-server `test_retrieval_search.py`(`test_request_keeps_the_run_resolved_at_start`), `test_retrieval_pointers.py`(포인터 캐시 30초·`invalidate` 즉시 반영), `test_activation.py` |
+| **QA** | 실행 기록 없음 — EC2 1차 배포 뒤 스냅샷 복원·활성화 때 확인 |
 
 **시나리오**
 
@@ -268,6 +273,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | `meta → token* → done` 순서와 각 이벤트의 JSON 스키마가 명세와 일치하는지 확인 |
 | **관련** | `api-spec.md` 부록 B, 계약 파일 `contracts/sse-events.schema.json` |
 | **자동 테스트** | ai-server `tests/contract/test_sse_contract.py`, `test_api_chat_stream.py`(`test_streams_contract_valid_events`); backend `contract/SseContractTest`, `contract/ChatRelayContractTest` |
+| **QA** | QA-CHAT-01·QA-CHAT-04·QA-CMP-01 |
 
 **합격 조건**
 
@@ -287,6 +293,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | Spring Boot 세션 카운터와 429 차단이 실제 HTTP 흐름에서 동작하는지 확인 |
 | **관련** | `policy.md` §1.3, `api-spec.md` §3.1, 8.1-6 단위 테스트와 연동 |
 | **자동 테스트** | `chat/controller/GuestChatStreamTest`(`sixthQuestionIsRejected`) |
+| **QA** | QA-USE-02, QA-SV-02 |
 
 **시나리오**: 비로그인 쿠키로 `POST /api/v1/chat/stream` 6회 연속 호출
 
@@ -299,6 +306,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 회원가입 → 로그인 → 질문 → 로그아웃 → 토큰 갱신 차단 흐름 E2E |
 | **관련** | `api-spec.md` §1.1~§1.4, `policy.md` §1.2 로그아웃 |
 | **자동 테스트** | `auth/controller/SignupControllerTest`, `auth/controller/LoginControllerTest`, `auth/controller/RefreshControllerTest`(`logoutIsIdempotentAndClearsCookie`) |
+| **QA** | QA-AUTH-17, QA-SEC-02 |
 
 **합격 조건**: 로그아웃 200(쿠키 `Max-Age=0`) 후 `POST /api/v1/auth/refresh` 호출 시 `401 AUTH_REFRESH_INVALID` 반환. 로그아웃 전에 받은 Access 토큰은 만료(최대 30분)까지 유효하다 — 무상태 검증의 트레이드오프(`api-spec.md` §1.4).
 
@@ -309,6 +317,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 비교 모드 `POST /api/v1/chat/stream`(`mode=COMPARE`)이 sourceKeyA·sourceKeyB 각각 검색하고 Structured Outputs로 결과를 반환하는지 확인 |
 | **관련** | `api-spec.md` §3.1 비교 모드 규칙·§6.1·부록 B.2·B.4, ADR-010, `planning.md` 비교 모드 |
 | **자동 테스트** | backend `chat/controller/CompareStreamControllerTest`, `contract/ChatRelayContractTest`(`relayedCompareStreamSatisfiesClientContract`); ai-server `test_pipeline_compare.py`, `test_api_chat_stream_compare.py` |
+| **QA** | QA-CMP-01~05 |
 
 **합격 조건**
 
@@ -324,6 +333,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | 범위 밖 질문(Q-oos 유형)에서 LLM 미호출 및 안내 메시지 반환 흐름 E2E |
 | **관련** | `docs/experiments/protocol.md` > 실험 E1, `docs/experiments/eval-scenarios.md` > OOS-001, 8.1-3 단위 테스트와 연동 |
 | **자동 테스트** | ai-server `test_api_chat_stream.py`(`test_low_similarity_stream_over_http`); backend `chat/controller/ChatStreamControllerTest`(`noContextEndsPendingAsNoContext`) |
+| **QA** | QA-CHAT-04 |
 
 **시나리오**: OOS-001 (Django ORM 관련 질문) 전송, τ를 운영값(`ai-server/configs/rag.yaml`)으로 설정
 
@@ -340,6 +350,7 @@ assert (done["status"], done["statusReason"]) == ("NO_CONTEXT", "LOW_SIMILARITY"
 | **목적** | ai-server가 멈췄을 때 backend가 계약된 코드로 응답하고 메시지를 종결 상태로 남기는지 확인. Chroma는 ai-server에 내장(ADR-002)이라 별도 Chroma 프로세스 장애 경로는 없다 |
 | **관련** | `api-spec.md` §3.1·§6.2·부록 A, `policy.md` §1.3 환불 규칙·§10.2 |
 | **자동 테스트** | backend `chat/controller/ChatStreamControllerTest`(`upstreamCloseWithoutTerminalIsAiUnavailable`), `chat/controller/GuestChatStreamTest`(`aiServerRejectionRefundsAndStillSetsTheCookie`); ai-server `test_health.py` |
+| **QA** | QA-SV-08·QA-SV-09 |
 
 **합격 조건**
 
@@ -474,15 +485,22 @@ SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이
 
 ## 7. CI/CD 검증 (8.6-x)
 
+> 워크플로 파일은 `.github/workflows/`에 있다. PR 병합 조건은 `ci-gate.yml`의 `ci-gate` 잡이다.
+
 | ID | 항목 | 트리거 | 합격 조건 |
 | --- | --- | --- | --- |
-| 8.6-01 | Python 단위 테스트 전체 통과 | PR → main (ai-server 변경 시) | pytest 8.1-x 전체 pass, 커버리지 ≥ 80% |
-| 8.6-02 | Java 단위 테스트 전체 통과 | PR → main (backend 변경 시) | JUnit 8.1-x 전체 pass |
-| 8.6-03 | 통합 테스트 통과 | PR → main | Docker Compose 8.2-x 전체 pass |
-| 8.6-04 | Docker 빌드 성공 (3개 서비스) | PR → main | ai-server·backend·frontend 빌드 오류 없음 |
-| 8.6-05 | Alembic 마이그레이션 무결성 | `migrations/` 변경 시 | `alembic upgrade head` 오류 없음 |
-| 8.6-06 | 비밀값 커밋 방지 | PR → main | `.env`·API 키 패턴(`sk-`, `OPENAI_API_KEY`) 감지 시 차단 |
-| 8.6-07 | EC2 자동 배포 | main 병합 | 배포 후 `GET /health` → `{"status": "UP"}` |
+| 8.6-01 | ai-server 정적 검사·테스트 (`ci-gate.yml` `rag` 잡) | PR → develop·main | `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src`, `uv run pytest -q -m "not llm and not eval"` 통과. `tests/integration/`은 `TEST_DATABASE_URL`이 없어 건너뛴다 |
+| 8.6-02 | backend 포맷·빌드·테스트 (`ci-gate.yml` `backend` 잡) | PR → develop·main | `./gradlew spotlessCheck`, `./gradlew build`(JUnit 단위·통합 테스트, Testcontainers PostgreSQL에 Flyway 마이그레이션 적용) 통과 |
+| 8.6-03 | frontend 검사·테스트·빌드 (`ci-gate.yml` `frontend` 잡) | PR → develop·main | `npm ci`, `npm run lint`, `npm test`(Vitest), `npm run build` 통과 |
+| 8.6-04 | 비밀값 커밋 방지 (`ci-gate.yml` `secret-scan` 잡) | PR → develop·main | gitleaks(`.gitleaks.toml`)가 커밋 이력 전체에서 비밀값을 찾지 못함 |
+| 8.6-05 | 병합 게이트 (`ci-gate.yml` `ci-gate` 잡) | PR → develop·main | 8.6-01~04 잡 중 `failure`·`cancelled` 없음 (디렉터리가 없어 건너뛴 잡은 통과) |
+| 8.6-06 | PR 형식 (`pr-lint.yml`) | PR 열기·수정·push | 제목 `<type>(<scope>): <subject>`, 브랜치명 `<type>/<issue>-<scope>-<summary>`, 본문 `Closes #N`·`Related to #N` 등 연결 이슈 (릴리즈·역병합 PR은 브랜치명·이슈 검사 생략) |
+| 8.6-07 | 평가 로직 (`eval.yml`) | `eval` 라벨이 붙은 PR | `uv run python -m src.eval.run --check`(질문셋 검증), 평가 로직 테스트(`test_eval_questions.py`·`test_eval_metrics.py`·`test_eval_conditions.py`·`test_eval_run.py`) 통과 |
+| 8.6-08 | 릴리즈 이미지 (`release.yml`) | main push, 수동 실행 | nginx(프론트 빌드 포함)·backend·ai-server 이미지를 40자 git SHA 태그로 GHCR에 푸시 |
+| 8.6-09 | 운영 배포 (자동 아님) | 운영 서버에서 `infra/scripts/deploy.sh <git-sha>` | 이미지 pull 후 네 컨테이너 헬스체크 통과, 실패 시 롤백 명령 출력 (`docs/ops/deployment.md` §5.4) |
+
+- PR 전 로컬 확인 명령은 `AGENTS.md` §7과 `docs/ai/prompts/40-review.md`를 따른다: ai-server `uv run ruff check --fix .`·`uv run mypy src`·`uv run pytest -q`, backend `./gradlew spotlessApply`·`compileJava`·`compileTestJava`, PR 전 `./gradlew spotlessCheck`·`./gradlew clean test`.
+- 커버리지 임계값은 CI 게이트로 두지 않는다.
 
 ---
 
@@ -490,9 +508,10 @@ SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이
 
 | 환경 | 용도 | 구성 |
 | --- | --- | --- |
-| 로컬 Docker Compose | 단위·통합 테스트 | `docker-compose.test.yml`. OpenAI API = WireMock, Chroma = 테스트 컬렉션 (소량 샘플 인덱스) |
-| EC2 t3.small | 성능·인수 테스트 | 운영 스냅샷 인덱스 복원 완료 상태. E5·E6 측정 시에만 실제 OpenAI 호출 |
-| CI (GitHub Actions) | 자동화 | 로컬 Docker Compose 환경과 동일 |
+| 로컬 단위·통합 테스트 | 8.1-x·8.2-x 자동 테스트 | ai-server `uv run pytest -q` — OpenAI는 테스트 대역, Chroma는 임시 디렉터리, PostgreSQL 통합 테스트(`tests/integration/`, Alembic 마이그레이션 포함)는 `TEST_DATABASE_URL`을 줄 때만. `-m llm`·`-m eval`은 실제 API를 부르는 로컬 전용. backend `./gradlew clean test` — Testcontainers PostgreSQL(Docker 필요), ai-server는 `AiServerStub` |
+| 로컬 전체 스택 | 통합 흐름·QA 회차(`eval/qa/`) | `make up`으로 nginx·backend·ai-server·PostgreSQL을 띄우고 `http://localhost`로 접근. ACTIVE run 6(`langchain_v03`)·run 10(`langchain_v1x`), 전략 C, 실제 OpenAI 호출. 긴 스트림이 필요한 항목은 `LLM_MOCK=true`(local 전용) |
+| CI (GitHub Actions) | PR 자동 검사 | `ubuntu-latest`. 8.6-01~07 표의 명령. ai-server PostgreSQL 통합 테스트와 `llm`·`eval` 표시 테스트는 실행하지 않음 |
+| EC2 t3.small | 성능·부하·배포 인수 테스트 | 운영 스냅샷 인덱스 복원 완료 상태. E5·E6 측정 시에만 실제 OpenAI 호출 |
 
 ---
 
@@ -503,7 +522,7 @@ SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이
 | TP-1 | 8.3-2 EmbeddingClient p95 목표치 — EC2 환경에서 1차 측정 후 조정 가능 | 열림 — EC2 1차 배포 뒤 E5 측정에서 확인 |
 | TP-2 | 8.1-2 `top_k=0` 처리 방식 — `ValueError` vs 빈 리스트 | 닫힘 — `ValueError` (`interfaces.md` §6.1 `1 ≤ top_k ≤ 20`, `ChromaRetriever.retrieve`, `test_retrieval_search.py` `test_rejects_invalid_input`) |
 | TP-3 | 8.2-5 인덱스 교체 중단 없는 전환 전략 | 닫힘 — run 단위 컬렉션 + 활성 포인터 트랜잭션 교체(ADR-004, `policy.md` §4.5), 요청 시작 시 확정한 run으로 끝까지 조회(`interfaces.md` > Retriever 구현 노트) |
-| TP-4 | 8.6-01 Python 커버리지 임계값 (80%) — TDD 대상 모듈 완성 후 현실적으로 조정 가능 | W3 |
+| TP-4 | 8.6-01 Python 커버리지 임계값 (80%) | 닫힘 — 커버리지 게이트를 두지 않는다. CI 합격 조건은 §7 테스트 통과다 (#337) |
 
 ---
 
@@ -513,7 +532,7 @@ SDD.md 각 기능의 인수 기준을 SP1·SP2 발표 전 점검하는 목록이
 | --- | --- |
 | v0.3 | §8.1-5 Access Token TTL 15분 → 30분 수정 |
 | v0.4 | §8.1-4 인용 검증을 실제 계약(`meta.sources` rank, `done.invalidCitations`, 비교 모드 후처리) 기준으로 재작성 — 없는 `AnswerResult.cited_chunks` 참조 제거 (R-8-5) |
-| v0.5 | 경로·오류 코드·SSE 필드·클래스 이름을 API 명세·인터페이스 명세·코드에 맞춤(`/auth/register` → `/auth/signup`, `POST /api/v1/chat` → `POST /api/v1/chat/stream`, 옛 오류 코드 → §0.4 코드, `latency_breakdown`·`heading_path`·token `content` → `latency`·`headingPath`·`t`), 타임아웃·장애·로그아웃·해시 형식 기대 결과를 명세대로 정정, 단위·통합 항목에 실제 테스트 파일 연결, TP-2·TP-3 정리 (#337) |
+| v0.5 | 경로·오류 코드·SSE 필드·클래스 이름을 API 명세·인터페이스 명세·코드에 맞춤(`/auth/register` → `/auth/signup`, `POST /api/v1/chat` → `POST /api/v1/chat/stream`, 옛 오류 코드 → §0.4 코드, `latency_breakdown`·`heading_path`·token `content` → `latency`·`headingPath`·`t`), 타임아웃·장애·로그아웃·해시 형식 기대 결과를 명세대로 정정, 단위·통합 항목에 실제 테스트 파일 연결, TP-2·TP-3 정리. 없는 `docker-compose.test.yml`·WireMock·커버리지 80% 게이트를 지우고 §7 CI·§8 테스트 환경을 실제 워크플로·명령으로 다시 작성, 통합 항목에 QA 회차 확인 항목 연결, TP-4 정리 (#337) |
 
 ---
 
