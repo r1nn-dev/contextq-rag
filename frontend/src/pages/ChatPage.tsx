@@ -2,7 +2,7 @@
 // (docs/ui/screenshots/03, 06~10, 12, 13, 15).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { fetchConversation } from '@/api/conversations'
 import { ApiError } from '@/api/http'
 import { AssistantMessage } from '@/components/chat/AssistantMessage'

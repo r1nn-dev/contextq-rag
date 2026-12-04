@@ -1,7 +1,7 @@
 // Guest limit modal (docs/ui/screenshots/11, policy §9.2 GUEST_QUOTA_EXCEEDED → 로그인 유도 모달).
 
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Icon } from '@/components/common/Icon'
 import '@/styles/auth.css'
 

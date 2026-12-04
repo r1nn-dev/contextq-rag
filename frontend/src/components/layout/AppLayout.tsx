@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { NewChatConfirm } from '@/components/chat/NewChatConfirm'
 import { Icon } from '@/components/common/Icon'
 import { useAuth } from '@/hooks/useAuth'
