@@ -47,7 +47,7 @@
 
 ## 기록
 
-- QA-SEC-16: react-router 남은 열린 리다이렉트 권고(F-6-4 7.x 업그레이드), chromadb 1.5.9 권고 5건(HTTP 서버 경로, 내장 사용이라 해당 없음).
+- QA-SEC-16: react-router 남은 열린 리다이렉트 권고(F-5-1 7.x 업그레이드), chromadb 1.5.9 권고 5건(HTTP 서버 경로, 내장 사용이라 해당 없음).
 - QA-SEC-17: 네 컨테이너 모두 root 실행(R-19 배포 작업).
 
 ## 관찰
@@ -109,7 +109,7 @@
 | QA-CHAT-13 | 통과 | 코드: `RelayDoneParseTest`(토큰 뒤 해석 불가 상태 → PARTIAL 오류, 토큰 없이 → FAILED) — backend 테스트 통과 |
 | QA-CHAT-14 | 통과 | 코드: `test_pipeline_answer_checks.py`(앞 sentinel → 출력 없음, 답변 뒤 sentinel → 지우고 근거 부족 아님) — pytest 통과 |
 | QA-CHAT-15 | 통과 | X-Request-Id=cb6352f0-336d-adb7-7737-c38bed06d7f0 meta.requestId=cb6352f0-336d-adb7-7737-c38bed06d7f0 |
-| QA-CHAT-16 | 통과 | 시연 질문 12회(단일 6·비교 3·범위 밖 3) 모두 COMPLETED·NO_CONTEXT 기대대로, 확인되지 않은 인용 0. 시연 동선 화면은 R-15-2 헤드리스 확인과 사람 화면 확인 |
+| QA-CHAT-16 | 통과 | 시연 질문 12회(단일 6·비교 3·범위 밖 3) 모두 COMPLETED·NO_CONTEXT 기대대로, 확인되지 않은 인용 0. 시연 동선 화면은 R-15-1 헤드리스 확인과 사람 화면 확인 |
 
 ### 4. 비교 모드 (RAG-09)
 
@@ -239,6 +239,6 @@
 | QA-SEC-13 | 통과 | 10MB 413 INVALID_REQUEST · 20KB 헤더 400 INVALID_REQUEST · 20KB 쿠키 400 · history 500×3000 413 · 이후 /healthz 200 |
 | QA-SEC-14 | 통과 | backend·ai-server·nginx 로그에 점검 비밀번호·Bearer 토큰·인증 쿠키 값·내부 토큰·OpenAI 키·자동 생성 비밀번호 0건 |
 | QA-SEC-15 | 통과 | 코드: 화면에 `dangerouslySetInnerHTML`·`innerHTML` 없음, 답변은 Markdown 렌더러가 React 요소로 그림 |
-| QA-SEC-16 | 기록 | frontend `npm audit --omit=dev`: react-router 높음 1·보통 1(남은 열린 리다이렉트 권고, F-6-4). ai-server `pip-audit`: chromadb 1.5.9 5건(HTTP 서버 경로, 내장 사용이라 해당 없음). backend 자동 점검 도구 없음 |
+| QA-SEC-16 | 기록 | frontend `npm audit --omit=dev`: react-router 높음 1·보통 1(남은 열린 리다이렉트 권고, F-5-1). ai-server `pip-audit`: chromadb 1.5.9 5건(HTTP 서버 경로, 내장 사용이라 해당 없음). backend 자동 점검 도구 없음 |
 | QA-SEC-17 | 기록 | nginx·backend·ai-server·postgres 모두 root(uid 0) — R-19 배포 작업 범위 |
 | QA-SEC-18 | 통과 | 관리자 1개, 모든 비밀번호 BCrypt 해시, 환경 변수는 해시만 |
