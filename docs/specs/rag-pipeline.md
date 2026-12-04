@@ -1,6 +1,6 @@
 # RAG 파이프라인 설계
 
-> **최종 수정**: 2026-11-30
+> **최종 수정**: 2026-12-05
 
 ---
 
@@ -281,6 +281,21 @@ yield SseEvent(event="done", data={"status": "COMPLETED", "finishReason": "stop"
 - OpenAI SDK의 `response.close()` 호출로 HTTP 연결 해제
 - 로그에 `stream_aborted` 기록 (토큰 과금 최소화 목적)
 
+### 3.7 답변 심볼 검증 (SINGLE 모드 전용, 기획서 RAG-12)
+
+정책서 §5.5 "답변 심볼 검증"의 구현 규칙이다. 결과 필드는 API 명세 §3.1 `done.symbolWarnings`.
+
+**심볼 사전** (`pipeline/symbols.py`)
+
+| 항목 | 규칙 |
+| --- | --- |
+| 원천 | 소스의 ACTIVE run 컬렉션 청크 본문 전체 |
+| 추출 | 코드 블록(```` ``` ````)과 인라인 코드(`` ` ``)만 읽는다. 산문은 보지 않는다. 식별자와 점으로 이은 이름, 그 각 부분(`a.b.c` → `a.b.c`·`a`·`b`·`c`)을 넣는다. 답변 코드 검사(`version_check.code_text`·`identifiers`)와 같은 규칙이다 |
+| 생성 시점 | 처음 쓸 때 컬렉션을 한 번 훑어 메모리에 만든다. 수집 때 파일로 남기지 않으므로 스냅샷 형식(정책서 §4.5)은 그대로다 |
+| 캐시 | (소스, run id) 단위. 같은 run이면 내용이 같다. 활성 run이 바뀌면 새 run 사전을 만들고 지난 run 사전은 버린다 |
+| 없음 | 포인터·컬렉션이 없거나 읽기 실패면 사전 없음(None) — 그 소스는 검사하지 않는다. 실패는 캐시하지 않는다 |
+| 규모 | 로컬 run 6(v0.3, 청크 2,128개) 6,790개·0.47초, run 10(v1.x, 1,364개) 5,363개·0.28초 |
+
 ---
 
 ## 4. NO_CONTEXT 응답 형식
@@ -415,6 +430,8 @@ yield SseEvent(event="error", data={
 | `llm_stream_done` | `request_id`, `completion_tokens`, `ttft_ms` |
 | `stream_aborted` | `request_id`, `reason` |
 | `compare_structured_done` | `request_id`, `latency_ms`, `attempts`, `invalid_citations`, `changes_dropped` |
+| `symbol_dictionary_built` | `source_key`, `run_id`, `symbols`, `build_ms` |
+| `symbol_dictionary_unavailable` | `source_key`, `run_id`(있으면), `reason` |
 
 ---
 
@@ -440,6 +457,7 @@ yield SseEvent(event="error", data={
 | v0.7 | §1 관련 문서 경로 정정, §2.1 진입점을 backend → `POST /internal/v1/chat/stream`으로, 4단계 Source Adapter → 컨텍스트 선택(§3.4, ADR-006), §3.2 임베딩 실패는 `error` 이벤트 |
 | v0.8 | §3.5 현재 프롬프트 `single_v2`(#108) — 규칙 ⑤(근거 부족 시 sentinel만)가 ③(첫 줄 기준 버전)보다 우선 |
 | v0.9 | §2.2 비교 모드 흐름을 실제 처리 순서로 정정(진입 경로 `/internal/v1/chat/stream`, 재작성 1회, 측별 τ 판정, 통과한 측 출처만), §5 처리 순서·후처리·오류 처리 확정, §6 프롬프트 파일명 `compare_v{n}.j2`·설정 키, P-2 결정 (R-8-1) |
+| v0.10 | §3.7 답변 심볼 검증 — 버전별 심볼 사전(R-18-1), §7 사전 로그 |
 
 ---
 
