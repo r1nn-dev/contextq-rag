@@ -58,6 +58,11 @@ public class Conversation {
   @Column(name = "last_message_status", length = 30)
   private MessageStatus lastMessageStatus;
 
+  /** Stored ACTIVE / DELETED (column {@code status}); the derived OPEN/READ_ONLY is not stored. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", nullable = false, length = 30)
+  private ConversationState state;
+
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
 
@@ -81,6 +86,7 @@ public class Conversation {
     this.sourceKeyA = sourceKeyA;
     this.sourceKeyB = sourceKeyB;
     this.messageCount = 0;
+    this.state = ConversationState.ACTIVE;
     this.createdAt = now;
     this.updatedAt = now;
   }
@@ -120,6 +126,26 @@ public class Conversation {
     return userId.equals(requesterId);
   }
 
+  /**
+   * Owned and not deleted: every conversation API treats anything else as missing (api-spec §4,
+   * INV-14 — deletion is not revealed either).
+   */
+  public boolean isVisibleTo(Long requesterId) {
+    return isOwnedBy(requesterId) && state == ConversationState.ACTIVE;
+  }
+
+  /**
+   * User delete (api-spec §4.3). {@code updatedAt} is kept: it orders the list, which no longer
+   * shows this conversation.
+   */
+  public void delete() {
+    if (!ConversationState.canTransition(state, ConversationState.DELETED)) {
+      throw new IllegalStateException(
+          "conversation " + id + " cannot move " + state + " → DELETED");
+    }
+    state = ConversationState.DELETED;
+  }
+
   /** Whether {@code count} more messages still fit under the cap. */
   public boolean canAppend(int count) {
     return messageCount + count <= MAX_MESSAGES;
@@ -153,6 +179,10 @@ public class Conversation {
 
   public Long getUserId() {
     return userId;
+  }
+
+  public ConversationState getState() {
+    return state;
   }
 
   public String getTitle() {

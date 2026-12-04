@@ -82,9 +82,9 @@ class DailyQuotaTest {
   private long seedQuestions(long userId, int count, Instant at) {
     Long conversationId =
         jdbc.queryForObject(
-            "INSERT INTO conversations (user_id, title, mode, source_key, message_count,"
+            "INSERT INTO conversations (user_id, title, mode, source_key, message_count, status,"
                 + " created_at, updated_at) VALUES (?, 'seed', 'SINGLE', 'langchain_v03', 0,"
-                + " ?, ?) RETURNING id",
+                + " 'ACTIVE', ?, ?) RETURNING id",
             Long.class,
             userId,
             Timestamp.from(at),
