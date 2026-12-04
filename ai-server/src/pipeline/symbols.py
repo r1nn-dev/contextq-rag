@@ -127,6 +127,13 @@ MAX_SYMBOL_WARNINGS = 10  # API 명세 §3.1 `symbolWarnings` 최대 개수
 _IDENT_IN_CODE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # `from langchain… import a, b as c` (괄호로 여러 줄도 허용)
 _FROM_IMPORT = re.compile(r"from\s+(langchain[\w.]*)\s+import\s+(\([^)]*\)|[^\n]+)", re.MULTILINE)
+# 답변 코드가 직접 정의한 이름 — `x = …`, `x: T = …`, `def x(`, `class x`, `for x in`
+_DEFINED = re.compile(
+    r"^\s*(?:([A-Za-z_]\w*)\s*(?::[^=\n]*)?=(?!=)"
+    r"|(?:def|class)\s+([A-Za-z_]\w*)"
+    r"|for\s+([A-Za-z_]\w*)\s+in\b)",
+    re.MULTILINE,
+)
 
 
 @dataclass(frozen=True)
@@ -149,6 +156,11 @@ def imported_names(code: str) -> set[str]:
     return names
 
 
+def defined_names(code: str) -> set[str]:
+    """답변 코드가 대입·def·class·for로 직접 정의한 이름 (변수는 API가 아니다)."""
+    return {name for groups in _DEFINED.findall(code) for name in groups if name}
+
+
 def find_symbol_warnings(
     answer: str, selected: SymbolDictionary, others: Sequence[SymbolDictionary]
 ) -> list[SymbolWarning]:
@@ -157,11 +169,13 @@ def find_symbol_warnings(
     - langchain에서 import한 이름: 선택 버전 사전에 없으면 경고한다.
     - 그 밖의 API형 이름: 선택 버전에는 없고 다른 버전 사전에 있을 때만 경고한다.
       변수·표준 라이브러리 이름은 어느 사전에도 없거나 선택 버전에도 있어 걸리지 않는다.
+      답변 코드가 직접 정의한 이름(변수·함수)은 문서 예제의 변수명과 겹쳐도 제외한다.
     """
     code = code_text(answer)
     if not code.strip():
         return []
     imported = imported_names(code)
+    defined = defined_names(code) - imported
     warnings: list[SymbolWarning] = []
     seen: set[str] = set()
     for name in _IDENT_IN_CODE.findall(code):
@@ -171,7 +185,7 @@ def find_symbol_warnings(
         if name in selected:
             continue
         found_in = tuple(d.source_key for d in others if name in d)
-        if name in imported or (found_in and api_like(name)):
+        if name in imported or (found_in and api_like(name) and name not in defined):
             warnings.append(SymbolWarning(name, found_in))
             if len(warnings) == MAX_SYMBOL_WARNINGS:
                 break

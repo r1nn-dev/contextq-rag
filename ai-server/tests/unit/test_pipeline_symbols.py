@@ -9,8 +9,10 @@ from src.pipeline.symbols import (
     MAX_SYMBOL_WARNINGS,
     SymbolChecker,
     SymbolDictionaries,
+    SymbolWarning,
     build_dictionary,
     code_symbols,
+    defined_names,
     find_symbol_warnings,
     imported_names,
 )
@@ -222,4 +224,16 @@ def test_checker_compares_against_other_sources_active_run() -> None:
     assert warnings is not None
     assert [w.to_dict() for w in warnings] == [
         {"symbol": "AgentExecutor", "foundIn": ["langchain_v03"]}
+    ]
+
+
+def test_names_defined_by_the_answer_are_not_warned() -> None:
+    v03 = build_dictionary(["`agent_executor` `run_agent` `AgentExecutor`"], "langchain_v03", 6)
+    code = (
+        "agent_executor = build()\ndef run_agent(x):\n    return x\nfor run_agent in []:\n    pass"
+    )
+
+    assert defined_names(code) == {"agent_executor", "run_agent"}
+    assert find_symbol_warnings(answer(code + "\nAgentExecutor()"), V1X, [v03]) == [
+        SymbolWarning("AgentExecutor", ("langchain_v03",))
     ]
