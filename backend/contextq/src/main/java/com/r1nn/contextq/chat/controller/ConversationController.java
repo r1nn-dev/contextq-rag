@@ -2,6 +2,7 @@ package com.r1nn.contextq.chat.controller;
 
 import com.r1nn.contextq.chat.dto.ConversationDetailResponse;
 import com.r1nn.contextq.chat.dto.ConversationSummaryResponse;
+import com.r1nn.contextq.chat.service.ConversationDeleteService;
 import com.r1nn.contextq.chat.service.ConversationQueryService;
 import com.r1nn.contextq.common.response.ApiResponse;
 import com.r1nn.contextq.common.response.CursorResponse;
@@ -10,6 +11,7 @@ import jakarta.validation.constraints.Min;
 import java.time.Instant;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,10 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/conversations")
 public class ConversationController {
 
-  private final ConversationQueryService queryService;
+  static final String DELETED = "대화를 삭제했습니다.";
 
-  public ConversationController(ConversationQueryService queryService) {
+  private final ConversationQueryService queryService;
+  private final ConversationDeleteService deleteService;
+
+  public ConversationController(
+      ConversationQueryService queryService, ConversationDeleteService deleteService) {
     this.queryService = queryService;
+    this.deleteService = deleteService;
   }
 
   /** Cursor page of the caller's conversations (api-spec §4.1). */
@@ -48,5 +55,15 @@ public class ConversationController {
     return ResponseEntity.ok(
         ApiResponse.ok(
             queryService.detail(ChatController.userIdOf(authentication), conversationId)));
+  }
+
+  /**
+   * Deletes one owned conversation; it is gone from list, detail and follow-ups (api-spec §4.3).
+   */
+  @DeleteMapping("/{conversationId}")
+  public ResponseEntity<ApiResponse<Void>> delete(
+      Authentication authentication, @PathVariable Long conversationId) {
+    deleteService.delete(ChatController.userIdOf(authentication), conversationId);
+    return ResponseEntity.ok(ApiResponse.ok(DELETED, null));
   }
 }

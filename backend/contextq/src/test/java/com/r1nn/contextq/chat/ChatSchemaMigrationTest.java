@@ -103,8 +103,8 @@ class ChatSchemaMigrationTest {
       long userId, String mode, String sourceKey, String sourceKeyA, String sourceKeyB) {
     jdbc.update(
         "INSERT INTO conversations (user_id, title, mode, source_key, source_key_a, source_key_b,"
-            + " message_count, created_at, updated_at) VALUES (?, 't', ?, ?, ?, ?, 0, now(),"
-            + " now())",
+            + " message_count, status, created_at, updated_at)"
+            + " VALUES (?, 't', ?, ?, ?, ?, 0, 'ACTIVE', now(), now())",
         userId,
         mode,
         sourceKey,
