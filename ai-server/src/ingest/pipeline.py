@@ -27,7 +27,7 @@ from src.config.ingest_config import (
     params_hash,
 )
 from src.domain.ingest_status import IngestStatus
-from src.domain.tables import IngestRun, Source
+from src.domain.tables import TRIGGER_CLI, IngestRun, Source
 from src.ingest.chunking import ChunkingError, make_chunker, splits_code_fence
 from src.ingest.collect import GITHUB, checkout_spec, sparse_checkout
 from src.ingest.embedder import EmbeddingClient, EmbeddingError, embedding_cost_usd
@@ -319,21 +319,42 @@ def _validate(
     session.commit()
 
 
-def run_ingest(
+def start_ingest_run(
     session_factory: sessionmaker[Session],
     source_key: str,
     options: IngestOptions,
-    deps: IngestDependencies,
-) -> IngestSummary:
-    """새 run을 발급하고 현재 구현된 단계까지 진행한다."""
+    *,
+    triggered_by: str = TRIGGER_CLI,
+) -> int:
+    """PENDING run을 발급하고 실행 파라미터를 기록한 뒤 run id를 돌려준다 (정책서 §10.1).
+
+    관리자 재수집(API 명세 §6.4)은 이 id를 바로 응답하고 나머지를 백그라운드로 이어 간다.
+    """
     strategy = options.strategy or load_chunking_config().default_strategy
     with session_factory() as session:
-        source = get_source(session, source_key)
         run = create_run(
-            session, source_key, accept_drift=options.accept_drift, **_run_params(strategy)
+            session,
+            source_key,
+            accept_drift=options.accept_drift,
+            triggered_by=triggered_by,
+            **_run_params(strategy),
         )
         session.commit()
-        run_id = run.id
+        return run.id
+
+
+def continue_ingest(
+    session_factory: sessionmaker[Session],
+    run_id: int,
+    options: IngestOptions,
+    deps: IngestDependencies,
+) -> IngestSummary:
+    """PENDING run을 수집 → 전처리·청킹 → 임베딩 → 검증까지 진행한다. 실패는 FAILED로 남긴다."""
+    with session_factory() as session:
+        run = session.get(IngestRun, run_id)
+        if run is None:
+            raise LookupError(f"ingest run이 없습니다: {run_id}")
+        source = get_source(session, run.source_key)
 
         try:
             transition(session, run, IngestStatus.COLLECTING, started_at=now_utc())
@@ -341,7 +362,7 @@ def run_ingest(
 
             checkout = sparse_checkout(
                 checkout_spec(source, options.commit),
-                options.data_dir / "raw" / source_key,
+                options.data_dir / "raw" / run.source_key,
                 remote_base=options.remote_base,
             )
             run.commit_sha = checkout.commit_sha
@@ -366,3 +387,14 @@ def run_ingest(
             chunks=len(processed.chunks),
             missing_snippets=run.missing_snippets_count or 0,
         )
+
+
+def run_ingest(
+    session_factory: sessionmaker[Session],
+    source_key: str,
+    options: IngestOptions,
+    deps: IngestDependencies,
+) -> IngestSummary:
+    """새 run을 발급하고 검증까지 진행한다 (`make ingest`)."""
+    run_id = start_ingest_run(session_factory, source_key, options)
+    return continue_ingest(session_factory, run_id, options, deps)

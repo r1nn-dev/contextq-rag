@@ -32,6 +32,7 @@ public enum ErrorCode {
   CONVERSATION_BUSY(HttpStatus.CONFLICT, "이전 답변이 끝난 뒤 질문해주세요."),
   CONVERSATION_FULL(HttpStatus.CONFLICT, "대화 메시지 한도에 도달했습니다. 새 대화를 시작해주세요."),
   SOURCE_UNAVAILABLE(HttpStatus.CONFLICT, "선택한 문서 버전은 현재 질문할 수 없습니다."),
+  INGEST_IN_PROGRESS(HttpStatus.CONFLICT, "진행 중인 수집이 있습니다. 끝난 뒤 다시 시도해주세요."),
 
   AUTH_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "로그인 시도 초과. 15분 후 다시 시도해주세요."),
   GUEST_QUOTA_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "게스트 질문 한도(5회)를 모두 사용했습니다. 로그인 후 이용해주세요."),

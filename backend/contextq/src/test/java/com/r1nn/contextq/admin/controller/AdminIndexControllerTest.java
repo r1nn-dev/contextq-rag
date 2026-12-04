@@ -69,6 +69,7 @@ class AdminIndexControllerTest {
     mockMvc
         .perform(get(URL).with(user("1").roles("ADMIN")))
         .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.ingestEnabled").value(true)) // tests run with the local profile
         .andExpect(jsonPath("$.data.sources.length()").value(2))
         .andExpect(jsonPath("$.data.sources[0].activeRun.chunkStrategy").value("C"))
         .andExpect(jsonPath("$.data.sources[0].activeRun.embeddingCostUsd").value(0.043))

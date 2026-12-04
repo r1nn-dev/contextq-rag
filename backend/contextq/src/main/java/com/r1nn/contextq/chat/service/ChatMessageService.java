@@ -338,8 +338,11 @@ public class ChatMessageService {
     return String.join("\n", summaries);
   }
 
+  /**
+   * Missing, foreign and deleted conversations all answer CONVERSATION_NOT_FOUND (INV-14, §4.3).
+   */
   private static Conversation owned(Conversation conversation, Long userId) {
-    if (conversation == null || !conversation.isOwnedBy(userId)) {
+    if (conversation == null || !conversation.isVisibleTo(userId)) {
       throw new BusinessException(ErrorCode.CONVERSATION_NOT_FOUND);
     }
     return conversation;

@@ -34,8 +34,9 @@ def test_restore_inserts_run_id_and_advances_sequence(migrated: Engine, tmp_path
     with Session(migrated) as session:
         next_id = session.execute(
             text(
-                "INSERT INTO ai.ingest_runs (source_key, status, accept_drift, created_at,"
-                " updated_at) VALUES ('langchain_v1x', 'PENDING', false, now(), now())"
+                "INSERT INTO ai.ingest_runs (source_key, status, accept_drift, triggered_by,"
+                " created_at, updated_at)"
+                " VALUES ('langchain_v1x', 'PENDING', false, 'CLI', now(), now())"
                 " RETURNING id"
             )
         ).scalar_one()

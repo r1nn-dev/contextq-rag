@@ -21,6 +21,8 @@ export interface StoredConversation {
   sourceKeyB: string | null
   /** set when the source was disabled, to show the READ_ONLY path */
   sourceDisabled: boolean
+  /** user delete (api-spec 4.3): hidden from list, detail and follow-ups */
+  deleted?: boolean
   createdAt: string
   updatedAt: string
   messages: Message[]

@@ -16,9 +16,6 @@ import org.springframework.web.reactive.function.client.WebClientRequestExceptio
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.Exceptions;
 import reactor.core.publisher.Flux;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Opens ai-server {@code POST /internal/v1/chat/stream} (api-spec §6.1, ADR-003·012).
@@ -33,7 +30,6 @@ public class AiServerChatClient {
 
   private static final ParameterizedTypeReference<ServerSentEvent<String>> SSE_TYPE =
       new ParameterizedTypeReference<>() {};
-  private static final ObjectMapper JSON = JsonMapper.builder().build();
 
   private final WebClient webClient;
   private final AiServerProperties properties;
@@ -114,7 +110,7 @@ public class AiServerChatClient {
               .timeout(properties.firstEventTimeout())
               .block();
     } catch (WebClientResponseException e) {
-      throw rejected(e);
+      throw UpstreamRejectedException.from(e);
     } catch (WebClientRequestException e) {
       throw new AiServerUnavailableException("ai-server connection failed", e);
     } catch (RuntimeException e) {
@@ -127,22 +123,5 @@ public class AiServerChatClient {
       throw new AiServerUnavailableException("ai-server stream had no body", null);
     }
     return entity.getBody();
-  }
-
-  private static UpstreamRejectedException rejected(WebClientResponseException e) {
-    String code = null;
-    String message = e.getStatusText();
-    try {
-      JsonNode node = JSON.readTree(e.getResponseBodyAsString());
-      if (node.hasNonNull("code")) {
-        code = node.get("code").asString();
-      }
-      if (node.hasNonNull("message")) {
-        message = node.get("message").asString();
-      }
-    } catch (RuntimeException ignored) {
-      // non-JSON body: keep code null so the caller maps it to AI_UNAVAILABLE
-    }
-    return new UpstreamRejectedException(e.getStatusCode().value(), code, message);
   }
 }
